@@ -1,0 +1,65 @@
+name = "edge-ai-agent-lab"
+main = "src/index.ts"
+compatibility_date = "2025-07-18"
+
+# ------------------------------------------------------------
+# Configuration guide for beginners
+# ------------------------------------------------------------
+# This file stores NON-SECRET configuration values.
+# Safe examples: feature flags, limits, public URLs.
+#
+# Do NOT put passwords, private tokens, or credentials here.
+#
+# For secrets, use Wrangler secrets instead:
+#   npx wrangler secret put MODEL_REGISTRY_JSON
+#   npx wrangler secret put OPENAI_COMPAT_API_KEY
+#   npx wrangler secret put MCP_SERVERS_JSON
+#
+# Rule of thumb:
+# - If it is sensitive, use `wrangler secret put ...`
+# - If it is safe to commit, keep it in this file
+
+[vars]
+# Comma-separated API keys for quick local/demo setup.
+# For production, store keys in KV/D1 and rotate regularly.
+API_KEYS = "dev-local-key"
+
+# Default OpenAI-compatible upstream (your hosted OSS model endpoint).
+# Example: https://my-vllm.example.com/v1
+# DEFAULT_OPENAI_UPSTREAM = ""
+DEFAULT_OPENAI_UPSTREAM = "http://127.0.0.1:11434/v1"
+
+# Zero-cost mode guardrails (enabled by default)
+# When true, expensive paths are blocked unless explicitly allowed.
+ZERO_COST_MODE = "true"
+
+# Default keeps traffic on your own OpenAI-compatible backend only.
+# To permit Workers AI too, set: "openai-compatible,workers-ai"
+ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible"
+
+# Input/output guardrails for predictable free-tier usage.
+ZERO_COST_MAX_MESSAGES = "20"
+ZERO_COST_MAX_PROMPT_CHARS = "12000"
+ZERO_COST_MAX_OUTPUT_TOKENS = "512"
+
+# Disable MCP proxy by default in zero-cost mode to avoid accidental external egress.
+ZERO_COST_DISABLE_MCP = "true"
+
+# Safe debug logs for troubleshooting:
+# - Logs request id, route, provider, status, and timing
+# - Never logs prompt text, payloads, auth headers, or secrets
+DEBUG_LOGS = "true"
+
+# Optional per-model mapping JSON (set via wrangler secret put MODEL_REGISTRY_JSON)
+# Example:
+# {
+#   "llama3.1-8b": { "provider": "workers-ai", "providerModel": "@cf/meta/llama-3.1-8b-instruct" },
+#   "qwen2.5-7b": { "provider": "openai-compatible", "providerModel": "qwen2.5-7b", "baseUrl": "http://127.0.0.1:11434/v1" }
+# }
+#
+# Provider model naming note:
+# - Ollama commonly uses model ids like "qwen2.5-7b"
+# - vLLM/TGI deployments may use ids like "qwen2.5-7b-instruct"
+
+[observability.logs]
+enabled = true
