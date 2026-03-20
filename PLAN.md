@@ -9,7 +9,7 @@ Build a Cloudflare-native edge gateway that:
 - optionally proxies MCP tool calls
 - defaults to low-use, cost-controlled operation
 
-This plan assumes the repository is currently in the design/spec stage and will be built out incrementally.
+This file is a status-aware roadmap for the current repository state.
 
 ## Guiding Constraints
 
@@ -19,256 +19,168 @@ This plan assumes the repository is currently in the design/spec stage and will 
 - Keep documentation aligned with what is actually implemented.
 - Add paid-capable or higher-risk features only after the core gateway is stable.
 
-## Phase 0: Local and Cloudflare Setup
+## Status Legend
 
-Objective:
-Establish the minimum environment needed to develop and deploy a Worker.
+- `[done]` completed
+- `[in-progress]` in progress
+- `[not-started]` not started
 
-Tasks:
+## Current Status
 
-- Install Node.js `20+`
-- Install or run Wrangler via `npx`
-- Authenticate Wrangler with Cloudflare
-- Verify access to Workers deployment
-- Confirm a working `*.workers.dev` target
+### [done] Completed
 
-Exit criteria:
+- Repository scaffold is in place.
+- Worker entrypoint exists in `src/index.ts`.
+- `GET /health` is implemented.
+- API key auth is implemented for protected routes.
+- `GET /v1/models` is implemented with model aliasing.
+- `POST /v1/chat/completions` is implemented for:
+  - `openai-compatible` upstreams
+  - `workers-ai` provider routing
+- `POST /mcp/{server}/invoke` is implemented.
+- Zero-cost guardrails are implemented.
+- Safe request tracing and structured logging are implemented.
+- `.dev.vars.example` exists for local secret configuration.
+- `README.md`, `docs/architecture.md`, and `docs/local-test-plan.md` exist and describe the core system.
 
-- `node -v` works
-- `npx wrangler --version` works
-- `npx wrangler login` succeeds
-- a minimal Worker can be deployed
+### [in-progress] In Progress
 
-## Phase 1: Repository Scaffold
+- Cloudflare deployment readiness still depends on the target account and environment.
+- Local workshop flow works and has a documented verification path, but deployment onboarding still needs tightening.
+- Documentation is strong, but not yet fully hardened for a live workshop path.
 
-Objective:
-Create the minimum project structure for a Cloudflare Worker codebase.
+### [in-progress] Next
 
-Tasks:
+- Add lightweight automated tests for auth, routing, registry resolution, and zero-cost guardrails.
+- Separate local-only setup from deployed-Cloudflare setup more explicitly in docs.
+- Add one deterministic happy-path demo flow for Ollama/local upstreams.
+- Review `AGENTS.md`, `PLAN.md`, and `README.md` together for consistency before merge.
 
-- add `package.json`
-- add `wrangler.toml`
-- add `src/index.ts`
-- add `.dev.vars.example`
-- add `docs/architecture.md`
+## Phase Status
 
-Exit criteria:
+### [in-progress] Phase 0: Local and Cloudflare Setup
 
-- `npm install` works
-- `npm run dev` works
-- `npm run deploy` works
-- repo structure matches README or README is updated to match reality
+Status: [in-progress] In progress
 
-## Phase 2: Basic Worker and Health Endpoint
+Notes:
+- Local development with `wrangler dev` is working.
+- Cloudflare deployment path is not yet verified end-to-end in this repo state.
 
-Objective:
-Prove the Worker runtime and routing model with the smallest useful endpoint.
+### [done] Phase 1: Repository Scaffold
 
-Tasks:
+Status: [done] Completed
 
-- implement request routing in `src/index.ts`
-- add `GET /health`
-- return JSON health status
-- include a basic request ID in responses
+Exit criteria met:
+- `package.json`, `wrangler.toml`, `src/index.ts`, `.dev.vars.example`, and `docs/architecture.md` exist.
+- `npm install` works.
+- `npm run dev` works locally.
 
-Exit criteria:
+### [done] Phase 2: Basic Worker and Health Endpoint
 
-- local and deployed `/health` returns `200`
-- response includes service status information
+Status: [done] Completed
 
-## Phase 3: Configuration and Validation
+Exit criteria met:
+- `GET /health` returns `200`.
+- response includes service status information.
 
-Objective:
-Centralize environment/config parsing before adding real gateway behavior.
+### [done] Phase 3: Configuration and Validation
 
-Tasks:
+Status: [done] Completed
 
-- parse `API_KEYS`
-- parse `DEFAULT_OPENAI_UPSTREAM`
-- parse zero-cost settings
-- validate required config at startup/request boundary
-- define shared config types
+Exit criteria met:
+- gateway parses core settings from env/config.
+- invalid or missing runtime configuration fails clearly at request boundaries.
 
-Exit criteria:
+### [done] Phase 4: Authentication
 
-- invalid config fails clearly
-- configuration is not duplicated across handlers
+Status: [done] Completed
 
-## Phase 4: Authentication
+Exit criteria met:
+- requests without valid API keys are rejected.
+- authorized requests continue normally.
 
-Objective:
-Protect the gateway before exposing model or proxy routes.
+### [done] Phase 5: Model Registry and `/v1/models`
 
-Tasks:
+Status: [done] Completed
 
-- implement Bearer token auth
-- require auth on non-public endpoints
-- return consistent `401`/`403` style responses
-- avoid logging auth secrets
+Exit criteria met:
+- configured aliases are returned in OpenAI-compatible format.
+- unknown models fail safely.
 
-Exit criteria:
+### [done] Phase 6: OpenAI-Compatible Upstream Routing
 
-- requests without valid API keys are rejected
-- authorized requests continue normally
+Status: [done] Completed
 
-## Phase 5: Model Registry and `/v1/models`
+Exit criteria met:
+- chat requests route through a configured upstream.
+- alias-to-provider-model mapping is implemented.
+- upstream errors are handled cleanly.
 
-Objective:
-Introduce model aliasing and a client-visible models endpoint.
+### [done] Phase 7: Safe Logging and Request Tracing
 
-Tasks:
+Status: [done] Completed
 
-- define a model registry format
-- support registry from env/secret JSON
-- validate provider and model definitions
-- implement `GET /v1/models`
+Exit criteria met:
+- request IDs are generated and returned.
+- structured logs support troubleshooting.
+- prompt text, request bodies, secrets, and auth tokens are not logged.
 
-Exit criteria:
+### [done] Phase 8: Zero-Cost Guardrails
 
-- configured aliases are returned in OpenAI-compatible format
-- unknown or invalid model definitions fail safely
+Status: [done] Completed
 
-## Phase 6: OpenAI-Compatible Upstream Routing
+Exit criteria met:
+- oversized or disallowed requests are blocked early.
+- low-cost defaults are enforced by configuration.
 
-Objective:
-Get one real inference path working with the simplest provider adapter.
+### [done] Phase 9: Workers AI Provider
 
-Tasks:
+Status: [done] Completed
 
-- implement `openai-compatible` provider adapter
-- implement `POST /v1/chat/completions`
-- validate input payload shape
-- map alias to upstream provider model
-- forward request and return normalized response
+Exit criteria met:
+- Workers AI routing support exists in the gateway.
+- provider selection is explicit and observable.
 
-Exit criteria:
+### [done] Phase 10: MCP Proxy
 
-- chat completions work through a configured upstream
-- upstream errors are handled cleanly
+Status: [done] Completed
 
-## Phase 7: Safe Logging and Request Tracing
+Exit criteria met:
+- configured MCP routes can be proxied.
+- zero-cost defaults block MCP unless explicitly enabled.
 
-Objective:
-Make the gateway observable without exposing sensitive data.
+### [not-started] Phase 11: Testing and Verification
 
-Tasks:
+Status: [not-started] Not started
 
-- generate request IDs
-- add structured logs for route, provider, status, and latency
-- include `x-request-id` in responses
-- suppress prompt content, API keys, and request bodies from logs
-
-Exit criteria:
-
-- logs support troubleshooting
-- sensitive input is not logged
-
-## Phase 8: Zero-Cost Guardrails
-
-Objective:
-Make low-use and cost control part of the default architecture.
-
-Tasks:
-
-- implement `ZERO_COST_MODE`
-- restrict allowed providers
-- cap message count
-- cap prompt size
-- cap output tokens
-- disable MCP by default
-
-Exit criteria:
-
-- oversized or disallowed requests are blocked early
-- low-cost defaults are enforced by configuration
-
-## Phase 9: Workers AI Provider
-
-Objective:
-Add Cloudflare-hosted inference as an optional routed backend.
-
-Tasks:
-
-- add Workers AI binding support
-- implement `workers-ai` provider adapter
-- map aliases to Workers AI provider model IDs
-- verify behavior under low-use free-tier assumptions
-
-Exit criteria:
-
-- configured Workers AI aliases work
-- provider selection is explicit and observable
-
-## Phase 10: MCP Proxy
-
-Objective:
-Add controlled tool invocation only after auth, routing, and guardrails are stable.
-
-Tasks:
-
-- implement `POST /mcp/{server}/invoke`
-- validate configured MCP server targets
-- forward JSON-RPC requests
-- apply auth and zero-cost policy checks
-- disable by default unless explicitly enabled
-
-Exit criteria:
-
-- MCP forwarding works only for configured targets
-- unsafe proxy behavior is prevented
-
-## Phase 11: Testing and Verification
-
-Objective:
-Add enough test coverage to trust non-trivial behavior.
-
-Tasks:
-
+Remaining work:
 - test auth logic
 - test config parsing
 - test guardrails
 - test registry/model resolution
 - test route behavior and key failure cases
 
-Exit criteria:
+### [in-progress] Phase 12: Documentation Alignment
 
-- core logic is covered by lightweight automated tests
-- critical failures are reproducible locally
+Status: [in-progress] In progress
 
-## Phase 12: Documentation Alignment
+What is done:
+- core architecture and setup docs exist.
+- local `.dev.vars` workflow is documented.
+- local verification steps are documented.
+- zero-cost behavior is documented.
 
-Objective:
-Ensure the repo stays truthful and usable as implementation is added.
+Remaining work:
+- make the workshop flow more deterministic.
+- separate local-only and deployed-Cloudflare instructions more clearly.
 
-Tasks:
+## Suggested Near-Term Build Order
 
-- update `README.md` to match implemented features
-- document env vars and secrets
-- document local dev flow
-- document deployment flow
-- document low-cost and free-tier assumptions
-
-Exit criteria:
-
-- no documented file or feature is misleading
-- another engineer can run and deploy the project
-
-## Suggested Build Order
-
-Recommended implementation order:
-
-1. Cloudflare and local setup
-2. repo scaffold
-3. `/health`
-4. config parsing
-5. auth
-6. `/v1/models`
-7. `openai-compatible` chat completions
-8. request IDs and safe logs
-9. zero-cost guardrails
-10. Workers AI provider
-11. MCP proxy
-12. tests and docs cleanup
+1. Finalize workshop-ready docs.
+2. Add lightweight automated tests.
+3. Verify Cloudflare deployment path end-to-end.
+4. Add one deterministic Ollama demo flow.
+5. Add any presentation/demo polish only after the above is stable.
 
 ## Initial No-Cost Posture
 
@@ -302,12 +214,3 @@ The first meaningful version of this lab should:
 - unsafe proxy configuration for upstreams or MCP servers
 - logging sensitive data
 - overengineering the Worker before the basic request flow works
-
-## Near-Term Next Step
-
-The immediate next step is:
-
-1. install Node.js
-2. authenticate Wrangler with Cloudflare
-3. scaffold the Worker project in this repository
-

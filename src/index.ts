@@ -700,8 +700,8 @@ function getRequestId(request: Request): string {
 }
 
 // Centralized structured logging.
-// By default, info/warn/error are always logged.
-// debug logs are only emitted when DEBUG_LOGS=true.
+// - error and warn logs are always emitted
+// - info and debug logs are emitted only when DEBUG_LOGS=true
 function logEvent(
   env: Env,
   level: LogLevel,
@@ -709,7 +709,9 @@ function logEvent(
   event: string,
   details: Record<string, unknown> = {}
 ): void {
-  if (level === "debug" && !readBoolean(env.DEBUG_LOGS, false)) {
+  const debugLogsEnabled = readBoolean(env.DEBUG_LOGS, false);
+
+  if ((level === "debug" || level === "info") && !debugLogsEnabled) {
     return;
   }
 
