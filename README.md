@@ -25,6 +25,7 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 
 Detailed diagram and flow walkthrough:
 - [docs/architecture.md](docs/architecture.md)
+- [docs/local-test-plan.md](docs/local-test-plan.md)
 
 ## Project Structure
 
@@ -38,7 +39,7 @@ Detailed diagram and flow walkthrough:
 
 Prerequisites:
 - Node.js `18+` (Node `20+` recommended)
-- Cloudflare account and `wrangler` auth (`npx wrangler login`)
+- Cloudflare account and `wrangler` auth only when you are ready to deploy
 
 ### 1. Install dependencies
 
@@ -55,12 +56,16 @@ Edit `wrangler.toml`:
 For local-only secrets with `wrangler dev`, use `.dev.vars`:
 
 1. Copy template:
+```powershell
+Copy-Item .dev.vars.example .dev.vars
+```
+Or in bash:
 ```bash
 cp .dev.vars.example .dev.vars
 ```
 2. Fill your local values in `.dev.vars` (never commit this file).
 
-Set optional secrets:
+For deployed Cloudflare environments after the Worker exists remotely, set secrets with Wrangler:
 
 ```bash
 npx wrangler secret put MODEL_REGISTRY_JSON
@@ -96,6 +101,9 @@ binding = "AI"
 ```bash
 npm run dev
 ```
+
+Then verify local behavior with:
+- [docs/local-test-plan.md](docs/local-test-plan.md)
 
 ### 5. Deploy
 
@@ -184,6 +192,10 @@ Useful debugging signals:
 
 If you need quieter logs, set in `wrangler.toml`:
 - `DEBUG_LOGS = "false"`
+
+With `DEBUG_LOGS = "false"`:
+- `warn` and `error` logs still appear
+- `info` and `debug` logs are suppressed
 
 ## IDE Integration
 
