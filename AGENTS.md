@@ -31,13 +31,14 @@ As the project is built out, the repo will likely center around a structure simi
 ```text
 /
 ├── README.md
-├── AGENTS.md
 ├── package.json
 ├── wrangler.toml
 ├── .dev.vars.example
 ├── src/
 │   └── index.ts
 └── docs/
+    ├── AGENTS.md
+    ├── PLAN.md
     └── architecture.md
 ```
 
