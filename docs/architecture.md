@@ -1,6 +1,3 @@
-<<<<<<< ours
-<<<<<<< ours
-<<<<<<< HEAD
 # Architecture Diagram
 
 This page shows how requests flow through the Cloudflare-native model hub.
@@ -86,11 +83,7 @@ When `ZERO_COST_MODE = "true"`:
    |
    +--> /mcp/{server}/invoke --> [MCP route] --> [MCP server] --> [MCP response]
 ```
-=======
-=======
->>>>>>> theirs
-=======
->>>>>>> theirs
+
 # Architecture Overview
 
 Edge AI Agent Lab is a Cloudflare Worker that exposes an OpenAI-compatible edge API, routes model calls to configured providers, and optionally forwards MCP JSON-RPC tool requests.
@@ -147,15 +140,7 @@ flowchart TD
     R -->|GET /health| H[Health Handler]
     R -->|GET /v1/models| M[Models Handler]
     R -->|POST /v1/chat/completions| CH[Chat Handler]
-<<<<<<< ours
-<<<<<<< ours
-    R -->|POST /mcp/:server/invoke| MCP[MCP Invoke Handler]
-=======
     R -->|POST /mcp/{server}/invoke| MCP[MCP Invoke Handler]
->>>>>>> theirs
-=======
-    R -->|POST /mcp/{server}/invoke| MCP[MCP Invoke Handler]
->>>>>>> theirs
 
     E --> A[Auth Guard\nBearer Token Validation]
     E --> V[Input Validation\nSchema + Alias Resolution]
@@ -185,10 +170,3 @@ flowchart TD
 - Rate limits and quotas per API key.
 - Health-aware upstream routing/failover.
 - Audit and cost telemetry.
-<<<<<<< ours
-<<<<<<< ours
->>>>>>> main
-=======
->>>>>>> theirs
-=======
->>>>>>> theirs
