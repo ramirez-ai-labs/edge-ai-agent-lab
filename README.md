@@ -32,6 +32,7 @@ Detailed diagram and flow walkthrough:
 - `wrangler.toml`: Cloudflare worker config
 - `package.json`: scripts and dependencies
 - `AGENTS.md`: repo operating standards for coding agents
+- `docs/PLAN.md`: implementation plan and build order
 
 ## Setup
 
