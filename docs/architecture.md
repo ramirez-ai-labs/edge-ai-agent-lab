@@ -54,7 +54,7 @@ flowchart TD
     R -->|GET /health| H[Health Handler]
     R -->|GET /v1/models| M[Models Handler]
     R -->|POST /v1/chat/completions| CH[Chat Handler]
-    R -->|POST /mcp/{server}/invoke| MCP[MCP Invoke Handler]
+    R -->|POST /mcp/:server/invoke| MCP[MCP Invoke Handler]
 
     E --> A[Auth Guard\nBearer Token Validation]
     E --> V[Input Validation\nSchema + Alias Resolution]
