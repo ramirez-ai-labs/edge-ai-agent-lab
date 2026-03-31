@@ -4,6 +4,7 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 
 ## API Surface
 
+- `GET /`
 - `GET /health`
 - `GET /v1/models`
 - `POST /v1/chat/completions`
@@ -24,10 +25,12 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 
 2. **Edge Gateway (Cloudflare Worker)**
    - Route matching and request lifecycle handling.
+   - Public landing page for browser visitors.
    - Bearer-token auth on protected routes.
    - Input validation and model alias resolution.
    - Zero-cost guardrail checks.
    - Request ID propagation and safe structured logs.
+   - Browser test console for manually exercising protected routes.
 
 3. **Provider Adapters**
    - **OpenAI-compatible** adapter for self-hosted endpoints such as vLLM, TGI, Ollama gateway, or other compatible APIs.
@@ -44,7 +47,7 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 
 1. Client sends request to the Worker.
 2. Worker handles CORS preflight (`OPTIONS`) when present.
-3. Worker serves public `/health` for liveness checks.
+3. Worker serves public `/` and `/health`.
 4. Worker enforces Bearer API key auth on protected endpoints.
 5. If zero-cost mode is enabled, Worker enforces:
    - provider allowlist,
@@ -66,6 +69,9 @@ flowchart TD
     B --> C{Auth + Zero-Cost Guardrails}
     C -->|Fail| D[4xx Error Response]
     C -->|Pass| E{Route by Endpoint and Model Alias}
+
+    E -->|GET /| R[Public Landing Page plus Browser Test Console]
+    E -->|GET /health| S[Public Health Response]
 
     E -->|GET /v1/models| F[Model Registry Resolver]
     F --> G[Provider Filtering]
@@ -90,13 +96,16 @@ flowchart TD
 
 - `wrangler.toml` (`[vars]`): non-secret config, flags, and limits.
 - Wrangler secrets: sensitive values.
+  - `API_KEYS_SECRET`
   - `MODEL_REGISTRY_JSON`
   - `OPENAI_COMPAT_API_KEY`
   - `MCP_SERVERS_JSON`
 
 ## Security and Cost Posture
 
+- `GET /` and `GET /health` are intentionally public.
 - Protected endpoints require Bearer authentication.
+- Deployed auth should prefer `API_KEYS_SECRET` over local demo keys from `wrangler.toml`.
 - Sensitive content such as prompts, payload bodies, auth headers, and secret values is excluded from logs.
 - Model aliases and MCP targets are validated before forwarding.
 - Zero-cost mode defaults to restrictive behavior and can explicitly gate higher-cost paths.
@@ -109,6 +118,10 @@ flowchart TD
    |  OpenAI or MCP request
    v
 [Cloudflare Worker Gateway]
+   |
+   +--> / -----------------> [Public landing page + browser test console]
+   |
+   +--> /health -----------> [Public health response]
    |
    +--> [Auth + Zero-Cost Checks] --fail--> [4xx]
    |

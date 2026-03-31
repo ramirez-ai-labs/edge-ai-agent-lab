@@ -9,6 +9,8 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 ## What You Get
 
 - `GET /`: public landing page for browser visitors
+- browser-based test console for authenticated API checks
+- `GET /health`: public health endpoint
 - `GET /v1/models`: list available model aliases
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint
 - `POST /mcp/{server}/invoke`: JSON-RPC forwarding to configured MCP HTTP servers
@@ -42,6 +44,17 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - **Durable Objects**: not currently used for rate limiting or quotas.
 - **Streaming responses**: `stream=true` is not implemented yet.
 - **Automated test suite**: local manual verification exists, but automated tests are still pending.
+
+## Current State
+
+- local development via `wrangler dev` is working
+- deployed Cloudflare Worker is working
+- public root page is deployed and browser-friendly
+- deployed `/health` is verified
+- deployed `/v1/models` is verified
+- deployed `POST /v1/chat/completions` is verified with Workers AI
+- deployed root page includes a browser test console for authenticated route testing
+- deployed auth uses `API_KEYS_SECRET` instead of the local demo key
 
 ## Architecture
 
@@ -81,6 +94,7 @@ npm install
 Edit `wrangler.toml`:
 - `API_KEYS`: comma-separated API keys
 - `DEFAULT_OPENAI_UPSTREAM`: your self-hosted OpenAI-compatible URL (for example `https://my-vllm.example.com/v1`)
+- `ZERO_COST_ALLOWED_PROVIDERS`: provider allowlist for zero-cost mode
 
 For deployed Cloudflare environments, prefer a secret-backed API key instead of relying on `API_KEYS` from `wrangler.toml`.
 
@@ -105,7 +119,7 @@ npx wrangler secret put OPENAI_COMPAT_API_KEY
 npx wrangler secret put MCP_SERVERS_JSON
 ```
 
-Recommended `MODEL_REGISTRY_JSON` example:
+Recommended local `MODEL_REGISTRY_JSON` example:
 
 ```json
 {
@@ -128,6 +142,8 @@ Recommended `MODEL_REGISTRY_JSON` example:
 binding = "AI"
 ```
 
+This repository already includes the `AI` binding in `wrangler.toml` because the deployed Workers AI path has been verified.
+
 ### 4. Run local dev
 
 ```bash
@@ -143,10 +159,38 @@ Then verify local behavior with:
 npm run deploy
 ```
 
+### 6. Configure deployed Cloudflare secrets
+
+For the deployed Worker, set production secrets with Wrangler:
+
+```bash
+npx wrangler secret put API_KEYS_SECRET
+npx wrangler secret put MODEL_REGISTRY_JSON
+npx wrangler secret put OPENAI_COMPAT_API_KEY
+npx wrangler secret put MCP_SERVERS_JSON
+```
+
+Example deployed `MODEL_REGISTRY_JSON` for Workers AI:
+
+```json
+{
+  "llama3.1-8b": {
+    "provider": "workers-ai",
+    "providerModel": "@cf/meta/llama-3.1-8b-instruct"
+  }
+}
+```
+
+### 7. Verify deployed Cloudflare behavior
+
+- open `https://<your-worker>.workers.dev/` for the public landing page
+- open `https://<your-worker>.workers.dev/health` for the public health check
+- use the browser test console or an API client for protected routes
+
 ## Zero-Cost Mode (Default)
 
 `ZERO_COST_MODE = "true"` is enabled by default and enforces:
-- Provider allowlist (`ZERO_COST_ALLOWED_PROVIDERS`, default: `openai-compatible`)
+- Provider allowlist (`ZERO_COST_ALLOWED_PROVIDERS`)
 - Max messages per request (`ZERO_COST_MAX_MESSAGES`)
 - Max prompt size in characters (`ZERO_COST_MAX_PROMPT_CHARS`)
 - Max completion size (`ZERO_COST_MAX_OUTPUT_TOKENS`)
@@ -164,6 +208,9 @@ npm run deploy
 - Set `ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible,workers-ai"`
 - Set `ZERO_COST_DISABLE_MCP = "false"` if MCP is required
 - Keep token/prompt caps in place
+
+Current repo note:
+- the committed `wrangler.toml` is using the relaxed allowlist `openai-compatible,workers-ai` because the deployed Workers AI path has already been tested successfully
 
 ## API Usage
 
@@ -185,17 +232,17 @@ The page also includes a simple browser test console where you can manually ente
 
 ```bash
 curl -X GET "https://<your-worker>.workers.dev/v1/models" \
-  -H "Authorization: Bearer dev-local-key"
+  -H "Authorization: Bearer <your-api-key>"
 ```
 
 ### Chat completions
 
 ```bash
 curl -X POST "https://<your-worker>.workers.dev/v1/chat/completions" \
-  -H "Authorization: Bearer dev-local-key" \
+  -H "Authorization: Bearer <your-api-key>" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "qwen2.5-7b",
+    "model": "llama3.1-8b",
     "messages": [
       {"role": "system", "content": "You are concise."},
       {"role": "user", "content": "Explain edge AI in one paragraph."}
@@ -246,12 +293,13 @@ With `DEBUG_LOGS = "false"`:
 - Local development can keep using `API_KEYS = "dev-local-key"` in `wrangler.toml`.
 - Deployed Cloudflare environments should use `API_KEYS_SECRET` as a Wrangler secret.
 - When `API_KEYS_SECRET` is present, the Worker uses it instead of `API_KEYS`.
+- The old demo key should not be relied on for deployed access.
 
 ## IDE Integration
 
 Any IDE or client that supports an OpenAI-compatible base URL can target your hub:
 - Base URL: `https://<your-worker>.workers.dev/v1`
-- API key: one of `API_KEYS`
+- API key: the deployed secret-backed API key
 - Model: one of your alias ids from `/v1/models`
 
 ## Next Production Upgrades

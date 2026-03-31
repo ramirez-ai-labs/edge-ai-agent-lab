@@ -31,6 +31,7 @@ This file is a status-aware roadmap for the current repository state.
 
 - Repository scaffold is in place.
 - Worker entrypoint exists in `src/index.ts`.
+- Public `GET /` landing page exists.
 - `GET /health` is implemented.
 - API key auth is implemented for protected routes.
 - `GET /v1/models` is implemented with model aliasing.
@@ -42,18 +43,21 @@ This file is a status-aware roadmap for the current repository state.
 - Safe request tracing and structured logging are implemented.
 - `.dev.vars.example` exists for local secret configuration.
 - `README.md`, `docs/architecture.md`, and `docs/local-test-plan.md` exist and describe the core system.
+- Browser test console exists on the root page for authenticated API checks.
+- Cloudflare deployment has been verified end-to-end with Workers AI.
+- Deployed secret-backed auth via `API_KEYS_SECRET` has been verified.
 
 ### [in-progress] In Progress
 
-- Cloudflare deployment readiness still depends on the target account and environment.
-- Local workshop flow works and has a documented verification path, but deployment onboarding still needs tightening.
+- Local workshop flow works and has a documented verification path.
+- Cloudflare deployment flow works, but deployment docs can still be tightened into a shorter checklist.
 - Documentation is strong, but not yet fully hardened for a live workshop path.
 
 ### [in-progress] Next
 
 - Add lightweight automated tests for auth, routing, registry resolution, and zero-cost guardrails.
-- Separate local-only setup from deployed-Cloudflare setup more explicitly in docs.
 - Add one deterministic happy-path demo flow for Ollama/local upstreams.
+- Add a short Cloudflare deployment checklist for workshop use.
 - Keep `AGENTS.md`, `PLAN.md`, `README.md`, and `docs/` aligned as implementation evolves.
 
 ## Phase Status
@@ -64,7 +68,9 @@ Status: [in-progress] In progress
 
 Notes:
 - Local development with `wrangler dev` is working.
-- Cloudflare deployment path is not yet verified end-to-end in this repo state.
+- Cloudflare deployment path has been verified end-to-end with Workers AI.
+- Deployed secret-backed auth has been verified.
+- Remaining work is workshop hardening, not first deployment proof.
 
 ### [done] Phase 1: Repository Scaffold
 
@@ -171,16 +177,19 @@ What is done:
 - local verification steps are documented.
 - Wrangler local-dev menu behavior and expected browser noise are documented.
 - zero-cost behavior is documented.
+- deployed Workers AI verification is documented.
+- public root page and browser test console are documented.
+- secret-backed deployed auth is documented.
 
 Remaining work:
 - make the workshop flow more deterministic.
-- separate local-only and deployed-Cloudflare instructions more clearly.
+- add a short Cloudflare deployment checklist.
 
 ## Suggested Near-Term Build Order
 
 1. Finalize workshop-ready docs.
 2. Add lightweight automated tests.
-3. Verify Cloudflare deployment path end-to-end.
+3. Add a short Cloudflare deployment checklist.
 4. Add one deterministic Ollama demo flow.
 5. Add any presentation/demo polish only after the above is stable.
 
@@ -191,8 +200,8 @@ For the earliest usable version, prefer:
 - Cloudflare Workers Free plan
 - low request volume
 - `ZERO_COST_MODE = true`
-- `openai-compatible` as the initial provider
-- Workers AI added only after the base flow works
+- `openai-compatible` as the strictest default provider
+- Workers AI can be enabled in a relaxed low-cost profile and has now been verified in deployment
 - MCP disabled by default
 
 For low-use experimentation, Workers AI can be enabled later while monitoring Cloudflare free daily usage carefully.
@@ -202,10 +211,11 @@ For low-use experimentation, Workers AI can be enabled later while monitoring Cl
 The first meaningful version of this lab should:
 
 - deploy successfully to Cloudflare Workers
+- serve a public root landing page and `/health`
 - respond on `/health`
 - require API key auth
 - return aliases from `/v1/models`
-- proxy `POST /v1/chat/completions` to one configured upstream
+- proxy `POST /v1/chat/completions` to one configured provider
 - enforce basic zero-cost guardrails
 - emit safe request-level logs
 
