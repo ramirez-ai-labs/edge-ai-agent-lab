@@ -14,6 +14,15 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - API key auth with `Bearer <token>`
 - Zero-cost guardrails enabled by default
 
+## Why This Matters
+
+- One OpenAI-compatible gateway can front multiple model backends.
+- Cloudflare Workers lets you enforce auth, routing, and guardrails at the edge.
+- Open-model backends stay swappable without changing IDE or client integration.
+- Local-first development keeps the project usable before any Cloudflare deployment.
+- Zero-cost defaults make experimentation safer for workshops and demos.
+- MCP support creates a path to tool-enabled agent workflows behind the same gateway.
+
 ## Architecture
 
 1. IDE or app calls your Cloudflare Worker URL.
