@@ -745,6 +745,7 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         font-weight: 600;
       }
       input, textarea {
+      input, textarea, select {
         width: 100%;
         border: 1px solid var(--line);
         border-radius: 12px;
@@ -842,6 +843,13 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
           </div>
 
           <div class="field">
+            <label for="modelSelect">Model alias</label>
+            <select id="modelSelect">
+              <option value="llama3.1-8b">llama3.1-8b</option>
+            </select>
+          </div>
+
+          <div class="field">
             <label for="chatPrompt">Chat prompt</label>
             <textarea id="chatPrompt">Say hello in one sentence.</textarea>
           </div>
@@ -858,6 +866,7 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
     </main>
     <script>
       const apiKeyInput = document.getElementById("apiKey");
+      const modelSelect = document.getElementById("modelSelect");
       const chatPromptInput = document.getElementById("chatPrompt");
       const output = document.getElementById("output");
       const modelsButton = document.getElementById("modelsButton");
@@ -880,6 +889,35 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         };
       }
 
+      function updateModelOptions(models) {
+        const previousValue = modelSelect.value;
+        modelSelect.innerHTML = "";
+
+        if (!Array.isArray(models) || models.length === 0) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "No models returned";
+          modelSelect.appendChild(option);
+          return;
+        }
+
+        for (const model of models) {
+          if (!model || typeof model.id !== "string") {
+            continue;
+          }
+
+          const option = document.createElement("option");
+          option.value = model.id;
+          option.textContent = model.id;
+          modelSelect.appendChild(option);
+        }
+
+        const hasPreviousValue = Array.from(modelSelect.options).some((option) => option.value === previousValue);
+        if (hasPreviousValue) {
+          modelSelect.value = previousValue;
+        }
+      }
+
       async function runModelsTest() {
         try {
           writeOutput("Request", "Loading /v1/models ...");
@@ -894,6 +932,9 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
           } catch {
             body = text;
           }
+          if (response.ok && body && Array.isArray(body.data)) {
+            updateModelOptions(body.data);
+          }
           writeOutput("Response " + response.status, body);
         } catch (error) {
           writeOutput("Error", error instanceof Error ? error.message : String(error));
@@ -904,8 +945,9 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         try {
           writeOutput("Request", "Loading /v1/chat/completions ...");
           const prompt = chatPromptInput.value.trim() || "Say hello in one sentence.";
+          const model = modelSelect.value || "llama3.1-8b";
           const payload = {
-            model: "llama3.1-8b",
+            model,
             messages: [
               { role: "user", content: prompt }
             ],
