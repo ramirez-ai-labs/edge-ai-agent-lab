@@ -56,6 +56,7 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - deployed `POST /v1/chat/completions` is verified with Workers AI
 - deployed root page includes a browser test console for authenticated route testing
 - deployed auth uses `API_KEYS_SECRET` instead of the local demo key
+- deployed root page and `/health` can expose Cloudflare Worker version metadata
 
 ## Architecture
 
@@ -145,6 +146,8 @@ binding = "AI"
 
 This repository already includes the `AI` binding in `wrangler.toml` because the deployed Workers AI path has been verified.
 
+The repository also includes a Cloudflare version metadata binding so the UI and `/health` can show which deployed Worker version is currently serving traffic.
+
 ### 4. Run local dev
 
 ```bash
@@ -194,6 +197,7 @@ Built-in starter aliases also include:
 - open `https://<your-worker>.workers.dev/` for the public landing page
 - open `https://<your-worker>.workers.dev/health` for the public health check
 - use the browser test console or an API client for protected routes
+- check the version stamp on `/` or the `version` object in `/health` to confirm which deployment is active
 
 If you want to enable the built-in `openai-4o-mini` alias later, add a real OpenAI API key to:
 
@@ -251,6 +255,8 @@ curl -X GET "https://<your-worker>.workers.dev/"
 
 Returns a small public landing page describing the service and which routes require authentication.
 
+The page also shows the active Cloudflare Worker version ID when version metadata is available.
+
 The page also includes a simple browser test console where you can manually enter a Bearer token and test:
 - `GET /v1/models`
 - `POST /v1/chat/completions`
@@ -287,6 +293,7 @@ curl -X GET "https://<your-worker>.workers.dev/health"
 ```
 
 The response includes `zero_cost_mode` so you can verify the mode quickly.
+It also includes a `version` object when Cloudflare version metadata is available.
 
 ## Troubleshooting and Safe Debug Logs
 

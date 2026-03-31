@@ -3,6 +3,12 @@ export interface Env {
     run: (model: string, input: unknown) => Promise<unknown>;
   };
 
+  CF_VERSION_METADATA?: {
+    id?: string;
+    tag?: string;
+    timestamp?: string;
+  };
+
   // Public/non-secret vars from wrangler.toml
   API_KEYS?: string;
   API_KEYS_SECRET?: string;
@@ -33,6 +39,12 @@ interface RequestContext {
   method: string;
   path: string;
   startMs: number;
+}
+
+interface VersionInfo {
+  id: string | null;
+  tag: string | null;
+  timestamp: string | null;
 }
 
 interface ModelConfig {
@@ -138,13 +150,21 @@ export default {
 
       // Public root page for browser visitors and workshop/demo readability.
       if (request.method === "GET" && url.pathname === "/") {
-        response = htmlResponse(buildHomePage(zeroCostMode), 200);
+        response = htmlResponse(buildHomePage(zeroCostMode, readVersionInfo(env)), 200);
         return withRequestId(response, context.requestId);
       }
 
       // Health is intentionally public so operators can verify liveness quickly.
       if (request.method === "GET" && url.pathname === "/health") {
-        response = jsonResponse({ ok: true, service: "edge-ai-agent-lab", zero_cost_mode: zeroCostMode }, 200);
+        response = jsonResponse(
+          {
+            ok: true,
+            service: "edge-ai-agent-lab",
+            zero_cost_mode: zeroCostMode,
+            version: readVersionInfo(env)
+          },
+          200
+        );
         return withRequestId(response, context.requestId);
       }
 
@@ -599,7 +619,14 @@ function htmlResponse(html: string, status = 200): Response {
 }
 
 // Small public landing page for browser users.
-function buildHomePage(zeroCostMode: boolean): string {
+function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string {
+  const versionId = versionInfo.id || "local-dev";
+  const versionTimestamp = versionInfo.timestamp || "not available";
+  const versionTag = versionInfo.tag || "";
+  const versionLine = versionTag
+    ? `<strong>Version:</strong> ${escapeHtml(versionId)} <span style="color: var(--muted);">(${escapeHtml(versionTag)})</span><br><strong>Deployed:</strong> ${escapeHtml(versionTimestamp)}`
+    : `<strong>Version:</strong> ${escapeHtml(versionId)}<br><strong>Deployed:</strong> ${escapeHtml(versionTimestamp)}`;
+
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -797,6 +824,10 @@ function buildHomePage(zeroCostMode: boolean): string {
 
         <div class="status">
           <strong>Status:</strong> Service is online. Zero-cost mode is currently <strong>${zeroCostMode ? "enabled" : "disabled"}</strong>.
+        </div>
+
+        <div class="status">
+          ${versionLine}
         </div>
 
         <section class="tester">
@@ -1029,6 +1060,25 @@ function parseCsv(value: string | undefined, fallback: string[]): string[] {
   }
 
   return parsed;
+}
+
+function readVersionInfo(env: Env): VersionInfo {
+  const metadata = env.CF_VERSION_METADATA;
+
+  return {
+    id: metadata?.id || null,
+    tag: metadata?.tag || null,
+    timestamp: metadata?.timestamp || null
+  };
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // Returns a safe URL string for logs (no query string, no user/pass).
