@@ -6,3 +6,5 @@ node_modules/
 
 # Local npm cache used in this repo
 .npm-cache/
+# Wrangler local state
+.wrangler/

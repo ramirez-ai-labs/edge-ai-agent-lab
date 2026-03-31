@@ -1,12 +1,34 @@
 # Local Test Plan
 
-This guide verifies the Worker locally before any Cloudflare deployment.
+This guide verifies the Worker locally with `wrangler dev`.
+
+This is a local-only test plan:
+- it does not require a deployed Worker in Cloudflare
+- it does not require Cloudflare secrets to exist yet
+- failures at this stage should be treated as local config, local runtime, or local upstream issues
 
 ## Prerequisites
 
-- local upstream is running if you want chat completions to succeed
-- `.dev.vars` exists if you need local secrets such as `MODEL_REGISTRY_JSON`
 - `npm install` has been run
+- `.dev.vars` exists before starting `wrangler dev` if you need local secrets such as `MODEL_REGISTRY_JSON`
+- local upstream is running if you want chat completions to succeed
+- Cloudflare deployment is not required for any step in this document
+
+## Local Secrets Check
+
+Confirm the local secrets file exists before starting the Worker:
+
+```powershell
+Get-Content .dev.vars
+```
+
+Expected:
+- `.dev.vars` exists
+- `MODEL_REGISTRY_JSON` is present if you want `/v1/models` and chat tests to succeed
+
+Important:
+- if you create or change `.dev.vars`, stop and restart `npm run dev`
+- `wrangler dev` will not automatically reload secrets that were added after startup
 
 ## Start the Worker
 
@@ -16,6 +38,17 @@ npm run dev
 
 Expected:
 - local server starts on `http://127.0.0.1:8787`
+- if `.dev.vars` was created or changed, this must be a fresh start of the dev server
+
+At startup, also check the Wrangler console:
+- the interactive menu (`b`, `d`, `l`, `c`, `x`) is normal Wrangler local-dev behavior
+- this menu is not part of your Worker API
+- verify the local bindings shown by Wrangler match your expected config
+
+Important:
+- browser-driven requests such as `GET /`, `GET /favicon.ico`, or `GET /docs` may appear in the logs
+- these are normal local browser requests, not proof that your API is broken
+- because your Worker protects most routes, these often return `401` during local development
 
 ## Test 1: Health
 
@@ -47,6 +80,15 @@ Expected:
 - `200 OK`
 - response contains model aliases from the active registry
 
+If `data` is empty:
+- stop here
+- verify `.dev.vars` exists
+- verify `MODEL_REGISTRY_JSON` is present and valid
+- verify Wrangler was restarted after `.dev.vars` was created or changed
+- verify the running Worker actually loaded the expected local bindings
+- restart `npm run dev`
+- re-run this test before attempting chat tests
+
 ## Test 4: Successful Chat Request
 
 ```powershell
@@ -65,6 +107,8 @@ Invoke-RestMethod -Method POST -Uri "http://127.0.0.1:8787/v1/chat/completions" 
 Expected:
 - success if the local upstream is running and the provider model name is valid
 - otherwise a `502` with `reference = <request-id>`
+
+Do not continue with this test until `GET /v1/models` returns the model alias you plan to use.
 
 ## Test 5: Unknown Model
 
@@ -129,5 +173,7 @@ Expected:
 
 ## Troubleshooting
 
+- this plan is for local `wrangler dev` only; nothing needs to exist in Cloudflare yet
 - if a response includes `reference = <request-id>`, match it in the Wrangler terminal logs
+- if `/v1/models` returns `[]`, the local model registry was not loaded into the running Worker process
 - if chat calls fail with `Upstream request failed`, verify the upstream is running and the configured provider model name matches the upstream
