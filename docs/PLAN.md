@@ -54,7 +54,7 @@ This file is a status-aware roadmap for the current repository state.
 - Add lightweight automated tests for auth, routing, registry resolution, and zero-cost guardrails.
 - Separate local-only setup from deployed-Cloudflare setup more explicitly in docs.
 - Add one deterministic happy-path demo flow for Ollama/local upstreams.
-- Review `AGENTS.md`, `PLAN.md`, and `README.md` together for consistency before merge.
+- Keep `AGENTS.md`, `PLAN.md`, `README.md`, and `docs/` aligned as implementation evolves.
 
 ## Phase Status
 
@@ -154,6 +154,7 @@ Exit criteria met:
 Status: [not-started] Not started
 
 Remaining work:
+- add automated tests; manual local verification already exists in `docs/local-test-plan.md`
 - test auth logic
 - test config parsing
 - test guardrails
@@ -168,6 +169,7 @@ What is done:
 - core architecture and setup docs exist.
 - local `.dev.vars` workflow is documented.
 - local verification steps are documented.
+- Wrangler local-dev menu behavior and expected browser noise are documented.
 - zero-cost behavior is documented.
 
 Remaining work:
