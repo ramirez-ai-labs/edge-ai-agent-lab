@@ -857,14 +857,14 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
             Enter a Bearer token to test protected routes from the browser. The key stays in the current page session only.
           </p>
 
+          <div class="field">
+            <label for="apiKey">Bearer token</label>
+            <input id="apiKey" type="password" placeholder="Paste your API key">
+          </div>
+
           <div class="testerGrid">
             <div class="testerPanel">
               <h3>Model List Test</h3>
-              <div class="field">
-                <label for="apiKey">Bearer token</label>
-                <input id="apiKey" type="password" placeholder="Paste your API key">
-              </div>
-
               <div class="actions">
                 <button id="modelsButton" type="button">Test /v1/models</button>
                 <button id="clearButton" class="secondary" type="button">Clear output</button>
@@ -873,9 +873,6 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
 
             <div class="testerPanel">
               <h3>Chat Completion Test</h3>
-              <p style="margin: 0 0 12px; color: var(--muted);">
-                Uses the Bearer token entered in the Model List Test panel.
-              </p>
               <div class="field">
                 <label for="modelSelect">Model alias for chat test</label>
                 <select id="modelSelect">
