@@ -764,6 +764,11 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         flex-wrap: wrap;
         margin-top: 12px;
       }
+      .chatControls {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+      }
       button {
         border: 0;
         border-radius: 999px;
@@ -842,22 +847,27 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
             <input id="apiKey" type="password" placeholder="Paste your API key">
           </div>
 
-          <div class="field">
-            <label for="modelSelect">Model alias</label>
-            <select id="modelSelect">
-              <option value="llama3.1-8b">llama3.1-8b</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="chatPrompt">Chat prompt</label>
-            <textarea id="chatPrompt">Say hello in one sentence.</textarea>
-          </div>
-
           <div class="actions">
             <button id="modelsButton" type="button">Test /v1/models</button>
-            <button id="chatButton" type="button">Test /v1/chat/completions</button>
             <button id="clearButton" class="secondary" type="button">Clear output</button>
+          </div>
+
+          <div class="chatControls">
+            <div class="field">
+              <label for="modelSelect">Model alias for chat test</label>
+              <select id="modelSelect">
+                <option value="llama3.1-8b">llama3.1-8b</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="chatPrompt">Chat prompt</label>
+              <textarea id="chatPrompt">Say hello in one sentence.</textarea>
+            </div>
+
+            <div class="actions">
+              <button id="chatButton" type="button">Test /v1/chat/completions</button>
+            </div>
           </div>
 
           <pre id="output">No request run yet.</pre>
