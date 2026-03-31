@@ -21,7 +21,8 @@ compatibility_date = "2025-07-18"
 
 [vars]
 # Comma-separated API keys for quick local/demo setup.
-# For production, store keys in KV/D1 and rotate regularly.
+# For production, prefer the API_KEYS_SECRET secret instead.
+# For longer-term production, store keys in KV/D1 and rotate regularly.
 API_KEYS = "dev-local-key"
 
 # Default OpenAI-compatible upstream (your hosted OSS model endpoint).
@@ -35,7 +36,9 @@ ZERO_COST_MODE = "true"
 
 # Default keeps traffic on your own OpenAI-compatible backend only.
 # To permit Workers AI too, set: "openai-compatible,workers-ai"
-ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible"
+# ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible"
+ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible,workers-ai"
+
 
 # Input/output guardrails for predictable free-tier usage.
 ZERO_COST_MAX_MESSAGES = "20"
@@ -60,6 +63,9 @@ DEBUG_LOGS = "true"
 # Provider model naming note:
 # - Ollama commonly uses model ids like "qwen2.5-7b"
 # - vLLM/TGI deployments may use ids like "qwen2.5-7b-instruct"
+
+[ai]
+binding = "AI"
 
 [observability.logs]
 enabled = true

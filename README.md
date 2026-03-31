@@ -8,6 +8,7 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 
 ## What You Get
 
+- `GET /`: public landing page for browser visitors
 - `GET /v1/models`: list available model aliases
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint
 - `POST /mcp/{server}/invoke`: JSON-RPC forwarding to configured MCP HTTP servers
@@ -81,6 +82,8 @@ Edit `wrangler.toml`:
 - `API_KEYS`: comma-separated API keys
 - `DEFAULT_OPENAI_UPSTREAM`: your self-hosted OpenAI-compatible URL (for example `https://my-vllm.example.com/v1`)
 
+For deployed Cloudflare environments, prefer a secret-backed API key instead of relying on `API_KEYS` from `wrangler.toml`.
+
 For local-only secrets with `wrangler dev`, use `.dev.vars`:
 
 1. Copy template:
@@ -96,6 +99,7 @@ cp .dev.vars.example .dev.vars
 For deployed Cloudflare environments after the Worker exists remotely, set secrets with Wrangler:
 
 ```bash
+npx wrangler secret put API_KEYS_SECRET
 npx wrangler secret put MODEL_REGISTRY_JSON
 npx wrangler secret put OPENAI_COMPAT_API_KEY
 npx wrangler secret put MCP_SERVERS_JSON
@@ -165,6 +169,18 @@ npm run deploy
 
 Use your Worker URL and API key.
 
+### Root page
+
+```bash
+curl -X GET "https://<your-worker>.workers.dev/"
+```
+
+Returns a small public landing page describing the service and which routes require authentication.
+
+The page also includes a simple browser test console where you can manually enter a Bearer token and test:
+- `GET /v1/models`
+- `POST /v1/chat/completions`
+
 ### List models
 
 ```bash
@@ -224,6 +240,12 @@ If you need quieter logs, set in `wrangler.toml`:
 With `DEBUG_LOGS = "false"`:
 - `warn` and `error` logs still appear
 - `info` and `debug` logs are suppressed
+
+## Deployed Auth
+
+- Local development can keep using `API_KEYS = "dev-local-key"` in `wrangler.toml`.
+- Deployed Cloudflare environments should use `API_KEYS_SECRET` as a Wrangler secret.
+- When `API_KEYS_SECRET` is present, the Worker uses it instead of `API_KEYS`.
 
 ## IDE Integration
 

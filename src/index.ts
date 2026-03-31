@@ -5,6 +5,7 @@ export interface Env {
 
   // Public/non-secret vars from wrangler.toml
   API_KEYS?: string;
+  API_KEYS_SECRET?: string;
   DEFAULT_OPENAI_UPSTREAM?: string;
 
   // Secret vars set with: npx wrangler secret put ...
@@ -123,6 +124,12 @@ export default {
       }
 
       const zeroCostMode = isZeroCostMode(env);
+
+      // Public root page for browser visitors and workshop/demo readability.
+      if (request.method === "GET" && url.pathname === "/") {
+        response = htmlResponse(buildHomePage(zeroCostMode), 200);
+        return withRequestId(response, context.requestId);
+      }
 
       // Health is intentionally public so operators can verify liveness quickly.
       if (request.method === "GET" && url.pathname === "/health") {
@@ -478,9 +485,12 @@ function toModelList(registry: Record<string, ModelConfig>): Array<Record<string
 }
 
 // Bearer token auth check.
-// API_KEYS is a comma-separated list: "key1,key2,key3"
+// Production should prefer API_KEYS_SECRET.
+// API_KEYS remains as a local/demo fallback.
 function isAuthorized(request: Request, env: Env): boolean {
-  const keys = (env.API_KEYS || "")
+  const configuredKeys = env.API_KEYS_SECRET || env.API_KEYS || "";
+
+  const keys = configuredKeys
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
@@ -550,6 +560,327 @@ function jsonResponse(data: unknown, status = 200): Response {
       "Content-Type": "application/json"
     }
   });
+}
+
+// Simple HTML response helper for the public root page.
+function htmlResponse(html: string, status = 200): Response {
+  return new Response(html, {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/html; charset=utf-8"
+    }
+  });
+}
+
+// Small public landing page for browser users.
+function buildHomePage(zeroCostMode: boolean): string {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edge AI Agent Lab</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7fb;
+        --panel: #ffffff;
+        --ink: #162033;
+        --muted: #5d6b82;
+        --line: #d9e0ea;
+        --accent: #0f766e;
+        --accent-soft: #dff7f2;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", ui-sans-serif, sans-serif;
+        background:
+          radial-gradient(circle at top left, #e7f7f4 0, transparent 30%),
+          linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+        color: var(--ink);
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 48px 20px 72px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: 0 18px 60px rgba(20, 33, 61, 0.08);
+      }
+      .eyebrow {
+        display: inline-block;
+        margin-bottom: 12px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(32px, 6vw, 52px);
+        line-height: 1;
+      }
+      p {
+        margin: 0 0 16px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+        margin-top: 24px;
+      }
+      @media (min-width: 760px) {
+        .grid { grid-template-columns: 1fr 1fr; }
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px;
+        background: #fcfdff;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      code {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.95em;
+      }
+      ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+      }
+      li { margin-bottom: 8px; }
+      .status {
+        margin-top: 24px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid var(--line);
+        color: var(--ink);
+      }
+      .tester {
+        margin-top: 24px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px;
+        background: #fcfdff;
+      }
+      .tester h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        color: var(--ink);
+        font-weight: 600;
+      }
+      input, textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+        font: inherit;
+        color: var(--ink);
+        background: #fff;
+      }
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 11px 16px;
+        background: var(--accent);
+        color: white;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #dbe7f5;
+        color: #12304d;
+      }
+      pre {
+        margin: 16px 0 0;
+        padding: 14px;
+        border-radius: 12px;
+        background: #0f172a;
+        color: #e2e8f0;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="panel">
+        <div class="eyebrow">Cloudflare Worker Gateway</div>
+        <h1>Edge AI Agent Lab</h1>
+        <p>
+          This service exposes an OpenAI-compatible API on Cloudflare Workers and routes
+          requests to configured model providers such as Workers AI or OpenAI-compatible backends.
+        </p>
+        <p>
+          This root page is public for orientation. Protected API routes require a Bearer token.
+        </p>
+
+        <div class="grid">
+          <article class="card">
+            <h2>Public Route</h2>
+            <ul>
+              <li><code>GET /health</code> returns service status and zero-cost mode</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h2>Protected Routes</h2>
+            <ul>
+              <li><code>GET /v1/models</code></li>
+              <li><code>POST /v1/chat/completions</code></li>
+              <li><code>POST /mcp/{server}/invoke</code></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="status">
+          <strong>Status:</strong> Service is online. Zero-cost mode is currently <strong>${zeroCostMode ? "enabled" : "disabled"}</strong>.
+        </div>
+
+        <section class="tester">
+          <h2>Browser Test Console</h2>
+          <p>
+            Enter a Bearer token to test protected routes from the browser. The key stays in the current page session only.
+          </p>
+
+          <div class="field">
+            <label for="apiKey">Bearer token</label>
+            <input id="apiKey" type="password" placeholder="Paste your API key">
+          </div>
+
+          <div class="field">
+            <label for="chatPrompt">Chat prompt</label>
+            <textarea id="chatPrompt">Say hello in one sentence.</textarea>
+          </div>
+
+          <div class="actions">
+            <button id="modelsButton" type="button">Test /v1/models</button>
+            <button id="chatButton" type="button">Test /v1/chat/completions</button>
+            <button id="clearButton" class="secondary" type="button">Clear output</button>
+          </div>
+
+          <pre id="output">No request run yet.</pre>
+        </section>
+      </section>
+    </main>
+    <script>
+      const apiKeyInput = document.getElementById("apiKey");
+      const chatPromptInput = document.getElementById("chatPrompt");
+      const output = document.getElementById("output");
+      const modelsButton = document.getElementById("modelsButton");
+      const chatButton = document.getElementById("chatButton");
+      const clearButton = document.getElementById("clearButton");
+
+      function writeOutput(label, value) {
+        const formatted = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        output.textContent = label + "\\n\\n" + formatted;
+      }
+
+      function buildHeaders() {
+        const apiKey = apiKeyInput.value.trim();
+        if (!apiKey) {
+          throw new Error("Enter a Bearer token first.");
+        }
+        return {
+          "Authorization": "Bearer " + apiKey,
+          "Content-Type": "application/json"
+        };
+      }
+
+      async function runModelsTest() {
+        try {
+          writeOutput("Request", "Loading /v1/models ...");
+          const response = await fetch("/v1/models", {
+            method: "GET",
+            headers: buildHeaders()
+          });
+          const text = await response.text();
+          let body;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = text;
+          }
+          writeOutput("Response " + response.status, body);
+        } catch (error) {
+          writeOutput("Error", error instanceof Error ? error.message : String(error));
+        }
+      }
+
+      async function runChatTest() {
+        try {
+          writeOutput("Request", "Loading /v1/chat/completions ...");
+          const prompt = chatPromptInput.value.trim() || "Say hello in one sentence.";
+          const payload = {
+            model: "llama3.1-8b",
+            messages: [
+              { role: "user", content: prompt }
+            ],
+            max_tokens: 64
+          };
+          const response = await fetch("/v1/chat/completions", {
+            method: "POST",
+            headers: buildHeaders(),
+            body: JSON.stringify(payload)
+          });
+          const text = await response.text();
+          let body;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = text;
+          }
+          writeOutput("Response " + response.status, body);
+        } catch (error) {
+          writeOutput("Error", error instanceof Error ? error.message : String(error));
+        }
+      }
+
+      modelsButton.addEventListener("click", runModelsTest);
+      chatButton.addEventListener("click", runChatTest);
+      clearButton.addEventListener("click", () => {
+        output.textContent = "No request run yet.";
+      });
+    </script>
+  </body>
+</html>`;
 }
 
 // Adds a request id header for easier troubleshooting.

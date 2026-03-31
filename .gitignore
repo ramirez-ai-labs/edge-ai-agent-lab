@@ -1,5 +1,6 @@
 # Local Wrangler secrets file
 .dev.vars
+password.txt
 
 # Node dependencies
 node_modules/
