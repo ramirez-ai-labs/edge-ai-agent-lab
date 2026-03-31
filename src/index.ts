@@ -873,6 +873,9 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
 
             <div class="testerPanel">
               <h3>Chat Completion Test</h3>
+              <p style="margin: 0 0 12px; color: var(--muted);">
+                Uses the Bearer token entered in the Model List Test panel.
+              </p>
               <div class="field">
                 <label for="modelSelect">Model alias for chat test</label>
                 <select id="modelSelect">
