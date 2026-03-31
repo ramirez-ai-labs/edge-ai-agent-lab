@@ -87,9 +87,9 @@ const DEFAULT_MODELS: Record<string, ModelConfig> = {
     provider: "workers-ai",
     providerModel: "@cf/meta/llama-3.1-8b-instruct"
   },
-  "qwen2.5-coder-7b": {
+  "qwen2.5-coder-32b": {
     provider: "workers-ai",
-    providerModel: "@cf/qwen/qwen2.5-coder-7b-instruct"
+    providerModel: "@cf/qwen/qwen2.5-coder-32b-instruct"
   },
   "openai-4o-mini": {
     provider: "openai-compatible",

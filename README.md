@@ -187,7 +187,7 @@ Example deployed `MODEL_REGISTRY_JSON` for Workers AI:
 
 Built-in starter aliases also include:
 - `llama3.1-8b`
-- `qwen2.5-coder-7b`
+- `qwen2.5-coder-32b`
 - `openai-4o-mini`
 
 `openai-4o-mini` is included as a premium-provider example. It appears in the model list, but it is not usable until `OPENAI_COMPAT_API_KEY` is configured.
