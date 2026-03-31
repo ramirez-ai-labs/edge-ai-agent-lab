@@ -636,36 +636,56 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
     <style>
       :root {
         color-scheme: light;
-        --bg: #f5f7fb;
+        --bg: #f3f6fb;
         --panel: #ffffff;
-        --ink: #162033;
-        --muted: #5d6b82;
-        --line: #d9e0ea;
-        --accent: #0f766e;
-        --accent-soft: #dff7f2;
+        --ink: #142033;
+        --muted: #5f6c80;
+        --line: #d7dfeb;
+        --accent: #0b6bcb;
+        --accent-soft: #e9f3ff;
+        --accent-strong: #07529a;
+        --success-soft: #ecfdf3;
+        --success-ink: #166534;
+        --shadow: 0 18px 60px rgba(20, 33, 61, 0.08);
+        --radius-xl: 22px;
+        --radius-lg: 16px;
+        --radius-md: 12px;
+        --space-1: 8px;
+        --space-2: 12px;
+        --space-3: 16px;
+        --space-4: 20px;
+        --space-5: 28px;
       }
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        font-family: "Segoe UI", ui-sans-serif, sans-serif;
+        font-family: "Segoe UI", "Helvetica Neue", ui-sans-serif, sans-serif;
         background:
-          radial-gradient(circle at top left, #e7f7f4 0, transparent 30%),
+          radial-gradient(circle at top left, #eef5ff 0, transparent 30%),
           linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
         color: var(--ink);
       }
       main {
-        max-width: 860px;
+        max-width: 980px;
         margin: 0 auto;
         padding: 48px 20px 72px;
       }
       .panel {
         background: var(--panel);
         border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 28px;
-        box-shadow: 0 18px 60px rgba(20, 33, 61, 0.08);
+        border-radius: var(--radius-xl);
+        padding: var(--space-5);
+        box-shadow: var(--shadow);
       }
-      .eyebrow {
+      .heroHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+      }
+      .eyebrow,
+      .pill {
         display: inline-block;
         margin-bottom: 12px;
         padding: 6px 10px;
@@ -676,6 +696,9 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
+      }
+      .pill {
+        margin-bottom: 0;
       }
       h1 {
         margin: 0 0 12px;
@@ -697,13 +720,23 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
       }
       .card {
         border: 1px solid var(--line);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         padding: 18px;
         background: #fcfdff;
       }
       .card h2 {
         margin: 0 0 10px;
         font-size: 18px;
+      }
+      .metaRow {
+        display: grid;
+        gap: var(--space-3);
+        margin-top: 24px;
+      }
+      @media (min-width: 760px) {
+        .metaRow {
+          grid-template-columns: 1fr 1fr;
+        }
       }
       code {
         font-family: Consolas, "Courier New", monospace;
@@ -718,15 +751,24 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
       .status {
         margin-top: 24px;
         padding: 14px 16px;
-        border-radius: 14px;
+        border-radius: var(--radius-lg);
         background: #f8fafc;
         border: 1px solid var(--line);
         color: var(--ink);
       }
+      .status strong {
+        display: inline-block;
+        margin-right: 6px;
+      }
+      .statusSuccess {
+        background: var(--success-soft);
+        color: var(--success-ink);
+        border-color: #ccefd8;
+      }
       .tester {
         margin-top: 24px;
         border: 1px solid var(--line);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         padding: 18px;
         background: #fcfdff;
       }
@@ -746,7 +788,7 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
       }
       .testerPanel {
         border: 1px solid var(--line);
-        border-radius: 14px;
+        border-radius: var(--radius-lg);
         padding: 16px;
         background: #ffffff;
       }
@@ -768,11 +810,16 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
       input, textarea, select {
         width: 100%;
         border: 1px solid var(--line);
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         padding: 12px;
         font: inherit;
         color: var(--ink);
         background: #fff;
+      }
+      input:focus, textarea:focus, select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(11, 107, 203, 0.12);
       }
       textarea {
         min-height: 120px;
@@ -793,15 +840,22 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         font: inherit;
         font-weight: 600;
         cursor: pointer;
+        transition: background 120ms ease, transform 120ms ease;
+      }
+      button:hover {
+        background: var(--accent-strong);
+      }
+      button:active {
+        transform: translateY(1px);
       }
       button.secondary {
-        background: #dbe7f5;
-        color: #12304d;
+        background: #e8eef8;
+        color: #16324f;
       }
       pre {
         margin: 16px 0 0;
         padding: 14px;
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         background: #0f172a;
         color: #e2e8f0;
         overflow: auto;
@@ -815,15 +869,20 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
   <body>
     <main>
       <section class="panel">
-        <div class="eyebrow">Cloudflare Worker Gateway</div>
-        <h1>Edge AI Agent Lab</h1>
-        <p>
-          This service exposes an OpenAI-compatible API on Cloudflare Workers and routes
-          requests to configured model providers such as Workers AI or OpenAI-compatible backends.
-        </p>
-        <p>
-          This root page is public for orientation. Protected API routes require a Bearer token.
-        </p>
+        <div class="heroHeader">
+          <div>
+            <div class="eyebrow">Cloudflare Worker Gateway</div>
+            <h1>Edge AI Agent Lab</h1>
+            <p>
+              This service exposes an OpenAI-compatible API on Cloudflare Workers and routes
+              requests to configured model providers such as Workers AI or OpenAI-compatible backends.
+            </p>
+            <p>
+              This root page is public for orientation. Protected API routes require a Bearer token.
+            </p>
+          </div>
+          <div class="pill">OpenAI-Compatible</div>
+        </div>
 
         <div class="grid">
           <article class="card">
@@ -843,12 +902,14 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
           </article>
         </div>
 
-        <div class="status">
+        <div class="metaRow">
+        <div class="status statusSuccess">
           <strong>Status:</strong> Service is online. Zero-cost mode is currently <strong>${zeroCostMode ? "enabled" : "disabled"}</strong>.
         </div>
 
         <div class="status">
           ${versionLine}
+        </div>
         </div>
 
         <section class="tester">
