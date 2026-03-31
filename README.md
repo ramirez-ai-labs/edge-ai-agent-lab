@@ -23,6 +23,25 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - Zero-cost defaults make experimentation safer for workshops and demos.
 - MCP support creates a path to tool-enabled agent workflows behind the same gateway.
 
+## Technology Stack
+
+- **Cloudflare Workers**: edge runtime for the gateway API.
+- **Wrangler**: local development and deployment tool for the Worker.
+- **Miniflare**: local Worker simulation used by `wrangler dev`.
+- **Workers AI**: optional Cloudflare-hosted inference provider.
+- **Wrangler vars and secrets**: configuration and secret management model.
+- **TypeScript**: implementation language for the Worker.
+- **OpenAI-compatible upstreams**: self-hosted model servers such as vLLM, TGI, Ollama gateway, or compatible APIs.
+- **MCP HTTP endpoints**: optional tool server targets behind `/mcp/{server}/invoke`.
+
+## Not Yet Implemented
+
+- **D1**: not currently used for tenant or API key storage.
+- **KV**: not currently used for distributed config or key management.
+- **Durable Objects**: not currently used for rate limiting or quotas.
+- **Streaming responses**: `stream=true` is not implemented yet.
+- **Automated test suite**: local manual verification exists, but automated tests are still pending.
+
 ## Architecture
 
 1. IDE or app calls your Cloudflare Worker URL.
