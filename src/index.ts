@@ -734,6 +734,26 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         margin: 0 0 12px;
         font-size: 18px;
       }
+      .testerGrid {
+        display: grid;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      @media (min-width: 760px) {
+        .testerGrid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .testerPanel {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        background: #ffffff;
+      }
+      .testerPanel h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
       .field {
         margin-bottom: 12px;
       }
@@ -763,11 +783,6 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         gap: 12px;
         flex-wrap: wrap;
         margin-top: 12px;
-      }
-      .chatControls {
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px solid var(--line);
       }
       button {
         border: 0;
@@ -842,31 +857,37 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
             Enter a Bearer token to test protected routes from the browser. The key stays in the current page session only.
           </p>
 
-          <div class="field">
-            <label for="apiKey">Bearer token</label>
-            <input id="apiKey" type="password" placeholder="Paste your API key">
-          </div>
+          <div class="testerGrid">
+            <div class="testerPanel">
+              <h3>Model List Test</h3>
+              <div class="field">
+                <label for="apiKey">Bearer token</label>
+                <input id="apiKey" type="password" placeholder="Paste your API key">
+              </div>
 
-          <div class="actions">
-            <button id="modelsButton" type="button">Test /v1/models</button>
-            <button id="clearButton" class="secondary" type="button">Clear output</button>
-          </div>
-
-          <div class="chatControls">
-            <div class="field">
-              <label for="modelSelect">Model alias for chat test</label>
-              <select id="modelSelect">
-                <option value="llama3.1-8b">llama3.1-8b</option>
-              </select>
+              <div class="actions">
+                <button id="modelsButton" type="button">Test /v1/models</button>
+                <button id="clearButton" class="secondary" type="button">Clear output</button>
+              </div>
             </div>
 
-            <div class="field">
-              <label for="chatPrompt">Chat prompt</label>
-              <textarea id="chatPrompt">Say hello in one sentence.</textarea>
-            </div>
+            <div class="testerPanel">
+              <h3>Chat Completion Test</h3>
+              <div class="field">
+                <label for="modelSelect">Model alias for chat test</label>
+                <select id="modelSelect">
+                  <option value="llama3.1-8b">llama3.1-8b</option>
+                </select>
+              </div>
 
-            <div class="actions">
-              <button id="chatButton" type="button">Test /v1/chat/completions</button>
+              <div class="field">
+                <label for="chatPrompt">Chat prompt</label>
+                <textarea id="chatPrompt">Say hello in one sentence.</textarea>
+              </div>
+
+              <div class="actions">
+                <button id="chatButton" type="button">Test /v1/chat/completions</button>
+              </div>
             </div>
           </div>
 
