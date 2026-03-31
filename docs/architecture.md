@@ -1,14 +1,21 @@
-# Architecture Diagram
-
-This page shows how requests flow through the Cloudflare-native model hub.
-
-## Visual Flow (Mermaid)
-=======
 # Architecture Overview
 
 Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible endpoints, routes model calls to configured providers, and optionally forwards MCP JSON-RPC requests.
 
 ## Objectives
+=======
+# Architecture Overview
+
+Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible endpoints, routes model requests to configured providers, and optionally forwards MCP JSON-RPC requests.
+
+## API Surface
+
+- `GET /health`
+- `GET /v1/models`
+- `POST /v1/chat/completions`
+- `POST /mcp/{server}/invoke` (optional / policy-gated)
+
+## Design Objectives
 
 - Keep the request path small, auditable, and production-friendly.
 - Enforce auth, validation, and cost/safety guardrails at the edge.
@@ -39,6 +46,25 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 5. **Configuration + Secrets**
    - Env vars and Wrangler secrets define API keys, model registry, upstream credentials, MCP server map, and policy flags.
 
+<<<<<<< ours
+=======
+## Request Flow (Step-by-Step)
+
+1. Client sends request to the Worker.
+2. Worker handles CORS preflight (`OPTIONS`) when present.
+3. Worker serves public `/health` for liveness checks.
+4. Worker enforces Bearer API key auth on protected endpoints.
+5. If zero-cost mode is enabled, Worker enforces:
+   - provider allowlist,
+   - prompt/message/output limits,
+   - optional MCP disable.
+6. Worker routes by endpoint:
+   - `/v1/models`: returns filtered model aliases,
+   - `/v1/chat/completions`: routes to Workers AI or openai-compatible upstream,
+   - `/mcp/{server}/invoke`: proxies JSON-RPC to configured MCP server.
+7. Worker returns OpenAI-compatible or proxied response with request correlation (`x-request-id`).
+
+>>>>>>> theirs
 ## Mermaid Diagram
 
 ```mermaid
@@ -60,6 +86,7 @@ flowchart TD
     J --> L[Normalize to OpenAI Response]
     K --> M[Pass Through Upstream Response]
     L --> N[Client Response]
+<<<<<<< ours
     M --> N    
     E -->|POST /mcp/:server/invoke| O[MCP Route Table]
         O --> P[MCP Server HTTP Endpoint]
@@ -100,16 +127,30 @@ flowchart TD
    - `/v1/chat/completions`: routes to Workers AI or openai-compatible upstream,
    - `/mcp/{server}/invoke`: proxies JSON-RPC to configured MCP server.
 7. Worker returns OpenAI-compatible or proxied response with request correlation.
+=======
+    M --> N
+
+    E -->|POST /mcp/:server/invoke| O[MCP Route Table]
+    O --> P[MCP Server HTTP Endpoint]
+    P --> Q[MCP Response to Client]
+```
+
+> Note: Mermaid edge labels use `:server` to avoid GitHub parser issues; the actual API route remains `/mcp/{server}/invoke`.
+>>>>>>> theirs
 
 ## Configuration Layers
 
 - `wrangler.toml` (`[vars]`): non-secret config, flags, and limits.
+<<<<<<< ours
+>>>>>>> theirs
+=======
 >>>>>>> theirs
 - Wrangler secrets: sensitive values.
   - `MODEL_REGISTRY_JSON`
   - `OPENAI_COMPAT_API_KEY`
   - `MCP_SERVERS_JSON`
 
+<<<<<<< ours
 ## Zero-Cost Behavior
 
 When `ZERO_COST_MODE = "true"`:
@@ -118,6 +159,8 @@ When `ZERO_COST_MODE = "true"`:
 - max request size and max output tokens are enforced,
 - MCP can be disabled with `ZERO_COST_DISABLE_MCP = "true"`.
 
+=======
+>>>>>>> theirs
 ## Security and Cost Posture
 
 - Protected endpoints require Bearer authentication.
@@ -147,6 +190,7 @@ When `ZERO_COST_MODE = "true"`:
    +--> /mcp/{server}/invoke --> [MCP route] --> [MCP server] --> [MCP response]
 ```
 
+<<<<<<< ours
 # Architecture Overview
 
 Edge AI Agent Lab is a Cloudflare Worker that exposes an OpenAI-compatible edge API, routes model calls to configured providers, and optionally forwards MCP JSON-RPC tool requests.
@@ -234,6 +278,8 @@ flowchart TD
 - Rate limits and quotas per API key.
 - Health-aware upstream routing/failover.
 
+=======
+>>>>>>> theirs
 ## Planned Evolution
 
 - Streaming support for chat completions.
