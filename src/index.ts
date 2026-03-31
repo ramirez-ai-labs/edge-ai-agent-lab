@@ -47,6 +47,11 @@ interface ModelConfig {
 
   // Optional per-model API key override
   apiKey?: string;
+
+  // Optional secret name required before this model can be used.
+  // Useful for showing premium/provider-backed aliases in the catalog
+  // without pretending they are enabled before credentials are configured.
+  requiredApiKeyEnv?: string;
 }
 
 interface OpenAIChatMessage {
@@ -73,6 +78,12 @@ const DEFAULT_MODELS: Record<string, ModelConfig> = {
   "qwen2.5-coder-7b": {
     provider: "workers-ai",
     providerModel: "@cf/qwen/qwen2.5-coder-7b-instruct"
+  },
+  "openai-4o-mini": {
+    provider: "openai-compatible",
+    providerModel: "gpt-4o-mini",
+    baseUrl: "https://api.openai.com/v1",
+    requiredApiKeyEnv: "OPENAI_COMPAT_API_KEY"
   }
 };
 
@@ -310,6 +321,20 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
 
   const upstreamUrl = `${upstreamBase.replace(/\/$/, "")}/chat/completions`;
   const upstreamApiKey = modelConfig.apiKey || env.OPENAI_COMPAT_API_KEY || "";
+
+  if (modelConfig.requiredApiKeyEnv && !upstreamApiKey) {
+    logEvent(env, "warn", context, "chat.upstream_key_missing", {
+      model_alias: body.model,
+      provider: modelConfig.provider,
+      required_secret: modelConfig.requiredApiKeyEnv
+    });
+    return jsonResponse(
+      {
+        error: `Model '${body.model}' is configured but not enabled yet. Add the '${modelConfig.requiredApiKeyEnv}' secret to enable this provider.`
+      },
+      503
+    );
+  }
 
   // Convert public alias -> provider model id before forwarding.
   const forwardedBody = {

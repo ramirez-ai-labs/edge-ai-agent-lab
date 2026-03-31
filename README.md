@@ -182,11 +182,26 @@ Example deployed `MODEL_REGISTRY_JSON` for Workers AI:
 }
 ```
 
+Built-in starter aliases also include:
+- `llama3.1-8b`
+- `qwen2.5-coder-7b`
+- `openai-4o-mini`
+
+`openai-4o-mini` is included as a premium-provider example. It appears in the model list, but it is not usable until `OPENAI_COMPAT_API_KEY` is configured.
+
 ### 7. Verify deployed Cloudflare behavior
 
 - open `https://<your-worker>.workers.dev/` for the public landing page
 - open `https://<your-worker>.workers.dev/health` for the public health check
 - use the browser test console or an API client for protected routes
+
+If you want to enable the built-in `openai-4o-mini` alias later, add a real OpenAI API key to:
+
+```bash
+npx wrangler secret put OPENAI_COMPAT_API_KEY
+```
+
+Until that secret is present, the gateway returns a clear enablement message if `openai-4o-mini` is called.
 
 ## Zero-Cost Mode (Default)
 
@@ -212,6 +227,7 @@ Example deployed `MODEL_REGISTRY_JSON` for Workers AI:
 
 Current repo note:
 - the committed `wrangler.toml` is using the relaxed allowlist `openai-compatible,workers-ai` because the deployed Workers AI path has already been tested successfully
+- the built-in `openai-4o-mini` alias is visible as a premium-provider example, but it remains disabled until `OPENAI_COMPAT_API_KEY` is configured
 
 ## Content Safety Note
 
@@ -238,6 +254,8 @@ Returns a small public landing page describing the service and which routes requ
 The page also includes a simple browser test console where you can manually enter a Bearer token and test:
 - `GET /v1/models`
 - `POST /v1/chat/completions`
+
+The default browser chat test uses `llama3.1-8b`. Premium-provider aliases such as `openai-4o-mini` must be enabled separately before they will succeed.
 
 ### List models
 
@@ -317,6 +335,13 @@ With `DEBUG_LOGS = "false"`:
 - stronger identity integration such as SSO, OIDC, or gateway-managed service identities
 
 This repository currently focuses on a small, auditable gateway surface. Enterprise authn/authz hardening is a separate concern and should be implemented deliberately if required.
+
+## Premium Provider Note
+
+- The repository includes `openai-4o-mini` as a built-in example of a paid upstream model alias.
+- This does not create OpenAI cost by itself.
+- The alias only becomes usable after you explicitly add `OPENAI_COMPAT_API_KEY`.
+- Until then, requests to that alias return a clear message that the provider API key must be configured first.
 
 ## IDE Integration
 
