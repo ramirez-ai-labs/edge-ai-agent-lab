@@ -106,9 +106,11 @@ flowchart TD
 - `GET /` and `GET /health` are intentionally public.
 - Protected endpoints require Bearer authentication.
 - Deployed auth should prefer `API_KEYS_SECRET` over local demo keys from `wrangler.toml`.
+- Current Bearer-token auth is a simple API key pattern, not a full enterprise authentication and authorization system.
 - Sensitive content such as prompts, payload bodies, auth headers, and secret values is excluded from logs.
 - Model aliases and MCP targets are validated before forwarding.
 - Zero-cost mode defaults to restrictive behavior and can explicitly gate higher-cost paths.
+- Hosted inference should not be assumed to provide full application-level moderation by default; stricter content-safety controls need an explicit moderation or guardrails layer.
 
 ## ASCII Diagram
 

@@ -44,6 +44,7 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - **Durable Objects**: not currently used for rate limiting or quotas.
 - **Streaming responses**: `stream=true` is not implemented yet.
 - **Automated test suite**: local manual verification exists, but automated tests are still pending.
+- **Explicit content moderation layer**: provider access is working, but a dedicated safety enforcement layer is not implemented yet.
 
 ## Current State
 
@@ -212,6 +213,16 @@ Example deployed `MODEL_REGISTRY_JSON` for Workers AI:
 Current repo note:
 - the committed `wrangler.toml` is using the relaxed allowlist `openai-compatible,workers-ai` because the deployed Workers AI path has already been tested successfully
 
+## Content Safety Note
+
+- Workers AI provides hosted model inference, but this repository should not be treated as having enterprise-grade content moderation by default.
+- If you need stronger controls for NSFW, harmful, or offensive content, add an explicit safety layer such as:
+- in-worker prompt and response policy checks
+- Cloudflare AI Gateway Guardrails
+- provider-specific moderation controls
+
+This repository currently focuses on gateway routing, auth, cost controls, and safe operational defaults. Content moderation hardening is a separate concern and should be implemented deliberately if required.
+
 ## API Usage
 
 Use your Worker URL and API key.
@@ -294,6 +305,18 @@ With `DEBUG_LOGS = "false"`:
 - Deployed Cloudflare environments should use `API_KEYS_SECRET` as a Wrangler secret.
 - When `API_KEYS_SECRET` is present, the Worker uses it instead of `API_KEYS`.
 - The old demo key should not be relied on for deployed access.
+
+## Authentication Note
+
+- The current `Authorization: Bearer <token>` flow is a simple API key pattern suitable for local development, demos, and early platform validation.
+- This repository should not be treated as having a full enterprise authentication or authorization layer by default.
+- If you need enterprise-grade access control, add explicit identity and policy layers such as:
+- per-user or per-service API keys with rotation and revocation
+- D1 or KV-backed key management
+- per-model or per-provider authorization rules
+- stronger identity integration such as SSO, OIDC, or gateway-managed service identities
+
+This repository currently focuses on a small, auditable gateway surface. Enterprise authn/authz hardening is a separate concern and should be implemented deliberately if required.
 
 ## IDE Integration
 
