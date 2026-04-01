@@ -1,6 +1,7 @@
 name = "edge-ai-agent-lab"
 main = "src/index.ts"
 compatibility_date = "2025-07-18"
+compatibility_flags = ["global_fetch_strictly_public"]
 
 # ------------------------------------------------------------
 # Configuration guide for beginners
