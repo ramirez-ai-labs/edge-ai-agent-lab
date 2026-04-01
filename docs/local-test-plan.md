@@ -78,9 +78,9 @@ curl -H "Authorization: Bearer dev-local-key" http://127.0.0.1:8787/v1/models
 
 Expected:
 - `200 OK`
-- response contains model aliases from the active registry
+- response contains the built-in aliases and any aliases from the active registry
 
-If `data` is empty:
+If you do not see the custom alias you expect:
 - stop here
 - verify `.dev.vars` exists
 - verify `MODEL_REGISTRY_JSON` is present and valid
@@ -93,7 +93,7 @@ If `data` is empty:
 
 ```powershell
 $body = @{
-  model = "qwen2.5-7b"
+  model = "qwen2.5-coder-32b"
   messages = @(@{ role = "user"; content = "Say hello in one sentence." })
   max_tokens = 64
 } | ConvertTo-Json -Depth 5
@@ -132,7 +132,7 @@ Expected:
 
 ```powershell
 $limit = @{
-  model = "qwen2.5-7b"
+  model = "qwen2.5-coder-32b"
   messages = @(@{ role = "user"; content = "test" })
   max_tokens = 999999
 } | ConvertTo-Json -Depth 5
@@ -147,21 +147,42 @@ Expected:
 - `400`
 - error includes `max_tokens exceeds zero-cost mode limit`
 
-## Test 7: MCP Disabled in Zero-Cost Mode
+## Test 7: MCP Server Discovery
 
 ```powershell
-$rpc = '{"jsonrpc":"2.0","id":"1","method":"tools/list","params":{}}'
-curl -X POST "http://127.0.0.1:8787/mcp/filesystem/invoke" `
-  -H "Authorization: Bearer dev-local-key" `
-  -H "Content-Type: application/json" `
-  -d $rpc
+Invoke-RestMethod -Method GET -Uri "http://127.0.0.1:8787/mcp/servers" `
+  -Headers @{ Authorization = "Bearer dev-local-key" } | ConvertTo-Json -Depth 10
 ```
 
 Expected:
-- `403`
-- error includes `MCP is disabled in zero-cost mode`
+- `200 OK`
+- response contains configured MCP server aliases
 
-## Test 8: CORS Preflight
+If `data` is empty:
+- verify `MCP_SERVERS_JSON` is set locally or in the deployed environment you are testing
+- verify `ZERO_COST_DISABLE_MCP` is `false`
+
+## Test 8: MCP Tool Discovery
+
+```powershell
+$rpc = @{
+  jsonrpc = "2.0"
+  id = "1"
+  method = "tools/list"
+  params = @{}
+} | ConvertTo-Json -Depth 10
+
+Invoke-RestMethod -Method POST -Uri "http://127.0.0.1:8787/mcp/utility/invoke" `
+  -Headers @{ Authorization = "Bearer dev-local-key" } `
+  -ContentType "application/json" `
+  -Body $rpc | ConvertTo-Json -Depth 10
+```
+
+Expected:
+- `200 OK`
+- response contains `time_now`, `echo`, and `worker_info`
+
+## Test 9: CORS Preflight
 
 ```powershell
 curl -i -X OPTIONS "http://127.0.0.1:8787/v1/chat/completions"

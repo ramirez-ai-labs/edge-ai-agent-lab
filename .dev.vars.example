@@ -4,7 +4,7 @@
 
 # Model alias registry (JSON string)
 # Ollama local example:
-MODEL_REGISTRY_JSON={"qwen2.5-7b":{"provider":"openai-compatible","providerModel":"qwen2.5-7b","baseUrl":"http://127.0.0.1:11434/v1"}}
+MODEL_REGISTRY_JSON={"qwen2.5-coder-32b":{"provider":"openai-compatible","providerModel":"qwen2.5-coder-32b","baseUrl":"http://127.0.0.1:11434/v1"}}
 
 # Optional API key for upstream OpenAI-compatible backend
 OPENAI_COMPAT_API_KEY=

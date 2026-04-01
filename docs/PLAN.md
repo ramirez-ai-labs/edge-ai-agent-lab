@@ -60,7 +60,7 @@ This file is a status-aware roadmap for the current repository state.
 
 - Finish one real IDE integration path against the OpenAI-compatible `/v1` endpoint.
 - Document one deterministic editor connection flow before expanding the platform surface further.
-- Treat MCP as the next layer after IDE model access is stable and well documented.
+- Tighten MCP deployment and demo documentation now that the gateway and Cloudflare-native MCP worker are working end-to-end.
 - Add lightweight automated tests for auth, routing, registry resolution, and zero-cost guardrails.
 - Add one deterministic happy-path demo flow for Ollama/local upstreams.
 - Add a short Cloudflare deployment checklist for workshop use.
@@ -190,7 +190,8 @@ What is done:
 Remaining work:
 - make the workshop flow more deterministic.
 - add a short Cloudflare deployment checklist.
-- document the IDE `/v1` integration path before expanding MCP guidance.
+- document the IDE `/v1` integration path more cleanly.
+- document the deployed MCP worker and gateway MCP flow more explicitly.
 
 ## Suggested Near-Term Build Order
 
@@ -198,7 +199,7 @@ Remaining work:
 2. Document that editor flow clearly and make it repeatable.
 3. Add a short Cloudflare deployment checklist.
 4. Add lightweight automated tests.
-5. Add MCP as the next layer after model access is stable in the editor path.
+5. Tighten the MCP deployment and demo path.
 6. Add one deterministic Ollama demo flow.
 7. Add any presentation/demo polish only after the above is stable.
 
@@ -211,7 +212,7 @@ For the earliest usable version, prefer:
 - `ZERO_COST_MODE = true`
 - `openai-compatible` as the strictest default provider
 - Workers AI can be enabled in a relaxed low-cost profile and has now been verified in deployment
-- MCP disabled by default
+- MCP enabled only when explicitly configured and acceptable for the current cost posture
 
 For low-use experimentation, Workers AI can be enabled later while monitoring Cloudflare free daily usage carefully.
 
@@ -232,7 +233,7 @@ The next meaningful release after that should:
 
 - connect a real editor or agent client to the `/v1` endpoint
 - prove one stable IDE workflow against the gateway
-- only then extend that experience with MCP-backed tool access
+- then harden the existing MCP-backed tool access around a more meaningful first non-demo tool
 
 ## Risks to Manage Early
 

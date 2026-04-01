@@ -66,6 +66,8 @@ This project is a small, auditable edge gateway that gives users one API surface
 - deployed `/health` is verified
 - deployed `/v1/models` is verified
 - deployed `POST /v1/chat/completions` is verified with Workers AI
+- deployed `GET /mcp/servers` is verified
+- deployed MCP proxying to the Cloudflare-native MCP worker is verified
 - deployed root page includes a browser test console for authenticated route testing
 - deployed auth uses `API_KEYS_SECRET` instead of the local demo key
 - deployed root page and `/health` can expose Cloudflare Worker version metadata
@@ -80,6 +82,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 5. Run a chat completion against a Workers AI model.
 6. Show that premium aliases such as `openai-4o-mini` are visible but require explicit provider credentials before they can be used.
 7. If MCP is enabled, list configured MCP servers and run a basic `tools/list` test.
+8. Run a real `tools/call` request such as `time_now` or `echo` through the gateway.
 
 ## Architecture Summary
 
@@ -131,7 +134,7 @@ Detailed diagram and flow walkthrough:
 - Enter a Bearer token once
 - Click `Test /v1/models`
 - Select a model and click `Test /v1/chat/completions`
-- If MCP is enabled, click `Test /mcp/servers` and then `Test tools/list`
+- If MCP is enabled, click `Test /mcp/servers`, then `Test tools/list`, then `Test tools/call`
 
 ### API
 
@@ -204,9 +207,9 @@ Recommended local `MODEL_REGISTRY_JSON` example:
 
 ```json
 {
-  "qwen2.5-7b": {
+  "qwen2.5-coder-32b": {
     "provider": "openai-compatible",
-    "providerModel": "qwen2.5-7b",
+    "providerModel": "qwen2.5-coder-32b",
     "baseUrl": "http://127.0.0.1:11434/v1"
   },
   "llama3.1-8b": {
@@ -312,6 +315,10 @@ Built-in MCP tools:
 - `echo`
 - `worker_info`
 
+The browser test console supports both:
+- `tools/list`
+- `tools/call`
+
 To run it locally:
 
 ```bash
@@ -333,12 +340,12 @@ If you set a shared Bearer token on the MCP worker, store it as `MCP_SHARED_TOKE
 - Max messages per request (`ZERO_COST_MAX_MESSAGES`)
 - Max prompt size in characters (`ZERO_COST_MAX_PROMPT_CHARS`)
 - Max completion size (`ZERO_COST_MAX_OUTPUT_TOKENS`)
-- MCP disabled by default (`ZERO_COST_DISABLE_MCP = "true"`)
+- MCP policy gating via `ZERO_COST_DISABLE_MCP`
 
 ### Suggested strict no-cost profile
 
 - Keep `ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible"`
-- Keep `ZERO_COST_DISABLE_MCP = "true"`
+- Set `ZERO_COST_DISABLE_MCP = "true"` if you want the strictest no-cost profile with MCP off
 - Point `DEFAULT_OPENAI_UPSTREAM` to your own hosted OSS models
 - Do not add `[ai]` binding unless you intentionally want Workers AI usage
 
@@ -350,6 +357,7 @@ If you set a shared Bearer token on the MCP worker, store it as `MCP_SHARED_TOKE
 
 Current repo note:
 - the committed `wrangler.toml` is using the relaxed allowlist `openai-compatible,workers-ai` because the deployed Workers AI path has already been tested successfully
+- the committed `wrangler.toml` currently has `ZERO_COST_DISABLE_MCP = "false"` because the deployed MCP discovery and proxy flow have been verified
 - the built-in `openai-4o-mini` alias is visible as a premium-provider example, but it remains disabled until `OPENAI_COMPAT_API_KEY` is configured
 
 ## Content Safety Note
@@ -367,7 +375,7 @@ This repository currently focuses on gateway routing, auth, cost controls, and s
 - `GET /` returns a public landing page with:
 - active Worker version stamp
 - shared Bearer token field
-- browser test controls for `/v1/models` and `/v1/chat/completions`
+- browser test controls for `/v1/models`, `/v1/chat/completions`, `/mcp/servers`, `tools/list`, and `tools/call`
 - `GET /health` returns:
 - service status
 - `zero_cost_mode`
@@ -444,7 +452,6 @@ Any IDE or client that supports an OpenAI-compatible base URL can target your hu
 ## Next Production Upgrades
 
 - Store API keys and per-tenant policy in D1/KV instead of static vars
-- Add streaming (`stream=true`) with SSE
 - Add per-key rate limits and quotas (Durable Objects)
 - Add backend health checks and failover routing
 - Add audit logging and cost telemetry
