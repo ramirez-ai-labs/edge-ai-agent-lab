@@ -43,7 +43,9 @@ ZERO_COST_ALLOWED_PROVIDERS = "openai-compatible,workers-ai"
 # Input/output guardrails for predictable free-tier usage.
 ZERO_COST_MAX_MESSAGES = "20"
 ZERO_COST_MAX_PROMPT_CHARS = "150000"
-ZERO_COST_MAX_OUTPUT_TOKENS = "512"
+# ZERO_COST_MAX_OUTPUT_TOKENS = "512"
+ZERO_COST_MAX_OUTPUT_TOKENS = "2048"
+
 
 # Disable MCP proxy by default in zero-cost mode to avoid accidental external egress.
 ZERO_COST_DISABLE_MCP = "true"
