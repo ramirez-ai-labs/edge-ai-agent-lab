@@ -1013,7 +1013,7 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
             <div class="testerPanel">
               <h3>MCP Test</h3>
               <p style="margin: 0 0 12px; color: var(--muted);">
-                Discover configured MCP servers and run a basic <code>tools/list</code> request.
+                Discover configured MCP servers, inspect available tools, and run a basic <code>tools/call</code> request.
               </p>
               <div class="field">
                 <label for="mcpServerSelect">MCP server</label>
@@ -1021,9 +1021,22 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
                   <option value="">No servers loaded</option>
                 </select>
               </div>
+              <div class="field">
+                <label for="mcpToolSelect">Tool call test</label>
+                <select id="mcpToolSelect">
+                  <option value="time_now">time_now</option>
+                  <option value="worker_info">worker_info</option>
+                  <option value="echo">echo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mcpEchoInput">Echo text for <code>echo</code></label>
+                <input id="mcpEchoInput" type="text" value="hello from the browser MCP test" />
+              </div>
               <div class="actions">
                 <button id="mcpServersButton" type="button">Test /mcp/servers</button>
                 <button id="mcpToolsButton" type="button">Test tools/list</button>
+                <button id="mcpCallButton" type="button">Test tools/call</button>
               </div>
             </div>
           </div>
@@ -1036,12 +1049,15 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
       const apiKeyInput = document.getElementById("apiKey");
       const modelSelect = document.getElementById("modelSelect");
       const mcpServerSelect = document.getElementById("mcpServerSelect");
+      const mcpToolSelect = document.getElementById("mcpToolSelect");
+      const mcpEchoInput = document.getElementById("mcpEchoInput");
       const chatPromptInput = document.getElementById("chatPrompt");
       const output = document.getElementById("output");
       const modelsButton = document.getElementById("modelsButton");
       const chatButton = document.getElementById("chatButton");
       const mcpServersButton = document.getElementById("mcpServersButton");
       const mcpToolsButton = document.getElementById("mcpToolsButton");
+      const mcpCallButton = document.getElementById("mcpCallButton");
       const clearButton = document.getElementById("clearButton");
 
       function writeOutput(label, value) {
@@ -1225,10 +1241,50 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         }
       }
 
+      async function runMcpToolCallTest() {
+        try {
+          const server = mcpServerSelect.value.trim();
+          if (!server) {
+            throw new Error("Load MCP servers first, then select a server.");
+          }
+
+          const toolName = mcpToolSelect.value.trim() || "time_now";
+          const argumentsPayload = toolName === "echo"
+            ? { text: (mcpEchoInput.value || "").trim() || "hello from the browser MCP test" }
+            : {};
+
+          writeOutput("Request", "Calling " + toolName + " via /mcp/" + server + "/invoke ...");
+          const response = await fetch("/mcp/" + encodeURIComponent(server) + "/invoke", {
+            method: "POST",
+            headers: buildHeaders(),
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: "browser-tools-call",
+              method: "tools/call",
+              params: {
+                name: toolName,
+                arguments: argumentsPayload
+              }
+            })
+          });
+          const text = await response.text();
+          let body;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = text;
+          }
+          writeOutput("Response " + response.status, body);
+        } catch (error) {
+          writeOutput("Error", error instanceof Error ? error.message : String(error));
+        }
+      }
+
       modelsButton.addEventListener("click", runModelsTest);
       chatButton.addEventListener("click", runChatTest);
       mcpServersButton.addEventListener("click", runMcpServersTest);
       mcpToolsButton.addEventListener("click", runMcpToolsListTest);
+      mcpCallButton.addEventListener("click", runMcpToolCallTest);
       clearButton.addEventListener("click", () => {
         output.textContent = "No request run yet.";
       });
