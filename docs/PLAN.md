@@ -55,6 +55,9 @@ This file is a status-aware roadmap for the current repository state.
 
 ### [in-progress] Next
 
+- Finish one real IDE integration path against the OpenAI-compatible `/v1` endpoint.
+- Document one deterministic editor connection flow before expanding the platform surface further.
+- Treat MCP as the next layer after IDE model access is stable and well documented.
 - Add lightweight automated tests for auth, routing, registry resolution, and zero-cost guardrails.
 - Add one deterministic happy-path demo flow for Ollama/local upstreams.
 - Add a short Cloudflare deployment checklist for workshop use.
@@ -184,14 +187,17 @@ What is done:
 Remaining work:
 - make the workshop flow more deterministic.
 - add a short Cloudflare deployment checklist.
+- document the IDE `/v1` integration path before expanding MCP guidance.
 
 ## Suggested Near-Term Build Order
 
-1. Finalize workshop-ready docs.
-2. Add lightweight automated tests.
+1. Finalize one IDE integration path against `/v1`.
+2. Document that editor flow clearly and make it repeatable.
 3. Add a short Cloudflare deployment checklist.
-4. Add one deterministic Ollama demo flow.
-5. Add any presentation/demo polish only after the above is stable.
+4. Add lightweight automated tests.
+5. Add MCP as the next layer after model access is stable in the editor path.
+6. Add one deterministic Ollama demo flow.
+7. Add any presentation/demo polish only after the above is stable.
 
 ## Initial No-Cost Posture
 
@@ -218,6 +224,12 @@ The first meaningful version of this lab should:
 - proxy `POST /v1/chat/completions` to one configured provider
 - enforce basic zero-cost guardrails
 - emit safe request-level logs
+
+The next meaningful release after that should:
+
+- connect a real editor or agent client to the `/v1` endpoint
+- prove one stable IDE workflow against the gateway
+- only then extend that experience with MCP-backed tool access
 
 ## Risks to Manage Early
 
