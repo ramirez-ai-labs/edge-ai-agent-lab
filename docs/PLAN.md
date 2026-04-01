@@ -38,6 +38,7 @@ This file is a status-aware roadmap for the current repository state.
 - `POST /v1/chat/completions` is implemented for:
   - `openai-compatible` upstreams
   - `workers-ai` provider routing
+  - streaming requests
 - `POST /mcp/{server}/invoke` is implemented.
 - Zero-cost guardrails are implemented.
 - Safe request tracing and structured logging are implemented.

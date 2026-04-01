@@ -273,18 +273,15 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
     });
     return jsonResponse({ error: zeroCostViolation }, 400);
   }
-
-  if (body.stream === true) {
-    logEvent(env, "warn", context, "chat.streaming_not_supported");
-    return jsonResponse({ error: "Streaming is not enabled in this starter" }, 400);
-  }
+  const streamRequested = body.stream === true;
 
   logEvent(env, "info", context, "chat.route.selected", {
     model_alias: body.model,
     provider: modelConfig.provider,
     provider_model: modelConfig.providerModel,
     message_count: body.messages.length,
-    max_tokens: typeof body.max_tokens === "number" ? body.max_tokens : null
+    max_tokens: typeof body.max_tokens === "number" ? body.max_tokens : null,
+    stream: streamRequested
   });
 
   // Provider path A: Workers AI binding
@@ -297,15 +294,34 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
     const aiInput = {
       messages: body.messages,
       temperature: body.temperature,
-      max_tokens: body.max_tokens
+      max_tokens: body.max_tokens,
+      stream: streamRequested
     };
 
     const providerStart = Date.now();
 
     try {
       const result = await env.AI.run(modelConfig.providerModel, aiInput);
-      const content = extractWorkersAiText(result);
       const durationMs = Date.now() - providerStart;
+
+      if (streamRequested) {
+        if (!(result instanceof ReadableStream)) {
+          logEvent(env, "error", context, "chat.workers_ai_stream_missing", {
+            provider_model: modelConfig.providerModel,
+            provider_duration_ms: durationMs
+          });
+          return jsonResponse({ error: `Workers AI streaming response was not available; reference = ${context.requestId}` }, 502);
+        }
+
+        logEvent(env, "info", context, "chat.workers_ai_stream_start", {
+          provider_model: modelConfig.providerModel,
+          provider_duration_ms: durationMs
+        });
+
+        return streamResponse(result);
+      }
+
+      const content = extractWorkersAiText(result);
 
       logEvent(env, "info", context, "chat.workers_ai_success", {
         provider_model: modelConfig.providerModel,
@@ -374,7 +390,6 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
       body: JSON.stringify(forwardedBody)
     });
 
-    const text = await upstreamRes.text();
     const durationMs = Date.now() - providerStart;
 
     logEvent(env, upstreamRes.ok ? "info" : "error", context, "chat.upstream_response", {
@@ -385,6 +400,19 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
       provider_duration_ms: durationMs,
       provider_model: modelConfig.providerModel
     });
+
+    if (streamRequested) {
+      return new Response(upstreamRes.body, {
+        status: upstreamRes.status,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": upstreamRes.headers.get("content-type") || "text/event-stream",
+          "Cache-Control": upstreamRes.headers.get("cache-control") || "no-cache"
+        }
+      });
+    }
+
+    const text = await upstreamRes.text();
 
     // Return upstream body/status mostly unchanged for compatibility.
     return new Response(text, {
@@ -614,6 +642,17 @@ function htmlResponse(html: string, status = 200): Response {
     headers: {
       ...corsHeaders,
       "Content-Type": "text/html; charset=utf-8"
+    }
+  });
+}
+
+function streamResponse(body: ReadableStream, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache"
     }
   });
 }

@@ -55,7 +55,7 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
    - optional MCP disable.
 6. Worker routes by endpoint:
    - `/v1/models`: returns filtered model aliases,
-   - `/v1/chat/completions`: routes to Workers AI or openai-compatible upstream,
+   - `/v1/chat/completions`: routes to Workers AI or openai-compatible upstream, including streaming requests,
    - `/mcp/{server}/invoke`: proxies JSON-RPC to configured MCP server.
 7. Worker returns OpenAI-compatible or proxied response with request correlation via `x-request-id`.
 
@@ -140,7 +140,6 @@ flowchart TD
 
 ## Planned Evolution
 
-- Streaming support for chat completions.
 - Per-key rate limits and quotas.
 - Health-aware upstream failover.
 - Audit and cost telemetry.

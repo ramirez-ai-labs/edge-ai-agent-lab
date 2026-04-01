@@ -43,6 +43,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 - `POST /mcp/{server}/invoke`: JSON-RPC forwarding to configured MCP HTTP servers
 - API key auth with `Bearer <token>`
 - Zero-cost guardrails enabled by default
+- OpenAI-compatible streaming support for editor and agent clients
 
 ## Technology Stack
 
@@ -66,6 +67,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 - deployed root page includes a browser test console for authenticated route testing
 - deployed auth uses `API_KEYS_SECRET` instead of the local demo key
 - deployed root page and `/health` can expose Cloudflare Worker version metadata
+- `stream=true` is supported for IDE and agent clients
 
 ## Demo Story
 
@@ -104,7 +106,6 @@ Detailed diagram and flow walkthrough:
 - **D1**: not currently used for tenant or API key storage.
 - **KV**: not currently used for distributed config or key management.
 - **Durable Objects**: not currently used for rate limiting or quotas.
-- **Streaming responses**: `stream=true` is not implemented yet.
 - **Automated test suite**: local manual verification exists, but automated tests are still pending.
 - **Explicit content moderation layer**: provider access is working, but a dedicated safety enforcement layer is not implemented yet.
 - **Enterprise authn/authz layer**: current auth is a simple API key pattern, not a full IAM or policy platform.
@@ -325,6 +326,12 @@ This repository currently focuses on gateway routing, auth, cost controls, and s
 - service status
 - `zero_cost_mode`
 - version metadata when available
+
+## Streaming Support
+
+- `POST /v1/chat/completions` supports `stream=true`
+- this is important for IDE and agent clients such as Cline
+- Workers AI streaming and OpenAI-compatible upstream SSE pass-through are both supported
 
 ## Troubleshooting and Safe Debug Logs
 
