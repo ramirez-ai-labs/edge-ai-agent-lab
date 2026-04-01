@@ -11,3 +11,7 @@ OPENAI_COMPAT_API_KEY=
 
 # Optional MCP routes (JSON string)
 MCP_SERVERS_JSON={}
+
+# Optional shared Bearer token for the MCP server worker
+# If set on the MCP server, include the same value as authToken in MCP_SERVERS_JSON
+MCP_SHARED_TOKEN=
