@@ -6,6 +6,33 @@ Cloudflare-native AI model hub that exposes an OpenAI-compatible API for models 
 
 It also includes an MCP bridge endpoint so IDE agents can call tool servers through one edge endpoint.
 
+This project is a small, auditable edge gateway that gives users one API surface for multiple model backends while keeping provider credentials, routing, and policy enforcement behind Cloudflare Workers.
+
+## Why This Matters
+
+- One OpenAI-compatible gateway can front multiple model backends.
+- Cloudflare Workers lets you enforce auth, routing, and guardrails at the edge.
+- Open-model backends stay swappable without changing IDE or client integration.
+- Local-first development keeps the project usable before any Cloudflare deployment.
+- Zero-cost defaults make experimentation safer for workshops and demos.
+- MCP support creates a path to tool-enabled agent workflows behind the same gateway.
+
+## Who This Is For
+
+- builders who want one API for multiple model backends
+- teams experimenting with edge-hosted AI gateways on Cloudflare
+- IDE and agent workflows that should not manage vendor-specific API keys
+- workshop attendees who want a low-cost, Cloudflare-native model hub pattern
+
+## Why Not Just Call Models Directly?
+
+- one base URL instead of one client integration per provider
+- model aliases hide provider-specific model IDs and endpoints
+- users authenticate once to the gateway instead of managing multiple vendor keys
+- provider credentials stay in Cloudflare secrets, not in IDEs or local config
+- cost controls and provider allowlists can be enforced before inference
+- the same gateway can front Workers AI, OSS backends, and optional premium providers
+
 ## What You Get
 
 - `GET /`: public landing page for browser visitors
@@ -17,15 +44,6 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - API key auth with `Bearer <token>`
 - Zero-cost guardrails enabled by default
 
-## Why This Matters
-
-- One OpenAI-compatible gateway can front multiple model backends.
-- Cloudflare Workers lets you enforce auth, routing, and guardrails at the edge.
-- Open-model backends stay swappable without changing IDE or client integration.
-- Local-first development keeps the project usable before any Cloudflare deployment.
-- Zero-cost defaults make experimentation safer for workshops and demos.
-- MCP support creates a path to tool-enabled agent workflows behind the same gateway.
-
 ## Technology Stack
 
 - **Cloudflare Workers**: edge runtime for the gateway API.
@@ -36,15 +54,6 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - **TypeScript**: implementation language for the Worker.
 - **OpenAI-compatible upstreams**: self-hosted model servers such as vLLM, TGI, Ollama gateway, or compatible APIs.
 - **MCP HTTP endpoints**: optional tool server targets behind `/mcp/{server}/invoke`.
-
-## Not Yet Implemented
-
-- **D1**: not currently used for tenant or API key storage.
-- **KV**: not currently used for distributed config or key management.
-- **Durable Objects**: not currently used for rate limiting or quotas.
-- **Streaming responses**: `stream=true` is not implemented yet.
-- **Automated test suite**: local manual verification exists, but automated tests are still pending.
-- **Explicit content moderation layer**: provider access is working, but a dedicated safety enforcement layer is not implemented yet.
 
 ## Current State
 
@@ -58,7 +67,16 @@ It also includes an MCP bridge endpoint so IDE agents can call tool servers thro
 - deployed auth uses `API_KEYS_SECRET` instead of the local demo key
 - deployed root page and `/health` can expose Cloudflare Worker version metadata
 
-## Architecture
+## Demo Story
+
+1. Open the public root page.
+2. Confirm the active Worker version and health status.
+3. Enter one Bearer token in the browser test console.
+4. List available model aliases from `/v1/models`.
+5. Run a chat completion against a Workers AI model.
+6. Show that premium aliases such as `openai-4o-mini` are visible but require explicit provider credentials before they can be used.
+
+## Architecture Summary
 
 1. IDE or app calls your Cloudflare Worker URL.
 2. Worker validates API key.
@@ -71,6 +89,26 @@ Detailed diagram and flow walkthrough:
 - [docs/architecture.md](docs/architecture.md)
 - [docs/local-test-plan.md](docs/local-test-plan.md)
 
+## Current Security Posture
+
+- public routes: `GET /` and `GET /health`
+- protected routes: `GET /v1/models`, `POST /v1/chat/completions`, `POST /mcp/{server}/invoke`
+- users authenticate to the gateway with a Bearer API key
+- provider API keys stay behind the gateway in Cloudflare secrets
+- `API_KEYS_SECRET` is used for deployed auth instead of the local demo key
+- zero-cost mode and provider allowlists are enforced at the edge
+- content moderation and enterprise authz are not treated as solved by default
+
+## What Is Not Implemented Yet
+
+- **D1**: not currently used for tenant or API key storage.
+- **KV**: not currently used for distributed config or key management.
+- **Durable Objects**: not currently used for rate limiting or quotas.
+- **Streaming responses**: `stream=true` is not implemented yet.
+- **Automated test suite**: local manual verification exists, but automated tests are still pending.
+- **Explicit content moderation layer**: provider access is working, but a dedicated safety enforcement layer is not implemented yet.
+- **Enterprise authn/authz layer**: current auth is a simple API key pattern, not a full IAM or policy platform.
+
 ## Project Structure
 
 - `src/index.ts`: edge gateway logic
@@ -79,7 +117,41 @@ Detailed diagram and flow walkthrough:
 - `AGENTS.md`: repo operating standards for coding agents
 - `docs/PLAN.md`: implementation plan and build order
 
-## Setup
+## Try It
+
+### Browser
+
+- Open `https://<your-worker>.workers.dev/`
+- Enter a Bearer token once
+- Click `Test /v1/models`
+- Select a model and click `Test /v1/chat/completions`
+
+### API
+
+```bash
+curl -X GET "https://<your-worker>.workers.dev/v1/models" \
+  -H "Authorization: Bearer <your-api-key>"
+```
+
+```bash
+curl -X POST "https://<your-worker>.workers.dev/v1/chat/completions" \
+  -H "Authorization: Bearer <your-api-key>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama3.1-8b",
+    "messages": [
+      {"role": "system", "content": "You are concise."},
+      {"role": "user", "content": "Explain edge AI in one paragraph."}
+    ],
+    "max_tokens": 256
+  }'
+```
+
+### Local Verification
+
+- Start with [docs/local-test-plan.md](docs/local-test-plan.md)
+
+## Setup And Deployment
 
 Prerequisites:
 - Node.js `18+` (Node `20+` recommended)
@@ -243,57 +315,16 @@ Current repo note:
 
 This repository currently focuses on gateway routing, auth, cost controls, and safe operational defaults. Content moderation hardening is a separate concern and should be implemented deliberately if required.
 
-## API Usage
+## Root Page And Health
 
-Use your Worker URL and API key.
-
-### Root page
-
-```bash
-curl -X GET "https://<your-worker>.workers.dev/"
-```
-
-Returns a small public landing page describing the service and which routes require authentication.
-
-The page also shows the active Cloudflare Worker version ID when version metadata is available.
-
-The page also includes a simple browser test console where you can manually enter a Bearer token and test:
-- `GET /v1/models`
-- `POST /v1/chat/completions`
-
-The default browser chat test uses `llama3.1-8b`. Premium-provider aliases such as `openai-4o-mini` must be enabled separately before they will succeed.
-
-### List models
-
-```bash
-curl -X GET "https://<your-worker>.workers.dev/v1/models" \
-  -H "Authorization: Bearer <your-api-key>"
-```
-
-### Chat completions
-
-```bash
-curl -X POST "https://<your-worker>.workers.dev/v1/chat/completions" \
-  -H "Authorization: Bearer <your-api-key>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "llama3.1-8b",
-    "messages": [
-      {"role": "system", "content": "You are concise."},
-      {"role": "user", "content": "Explain edge AI in one paragraph."}
-    ],
-    "max_tokens": 256
-  }'
-```
-
-### Health
-
-```bash
-curl -X GET "https://<your-worker>.workers.dev/health"
-```
-
-The response includes `zero_cost_mode` so you can verify the mode quickly.
-It also includes a `version` object when Cloudflare version metadata is available.
+- `GET /` returns a public landing page with:
+- active Worker version stamp
+- shared Bearer token field
+- browser test controls for `/v1/models` and `/v1/chat/completions`
+- `GET /health` returns:
+- service status
+- `zero_cost_mode`
+- version metadata when available
 
 ## Troubleshooting and Safe Debug Logs
 
