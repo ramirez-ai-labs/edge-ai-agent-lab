@@ -40,6 +40,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 - `GET /health`: public health endpoint
 - `GET /v1/models`: list available model aliases
 - `POST /v1/chat/completions`: OpenAI-compatible chat endpoint
+- `GET /mcp/servers`: list configured MCP server aliases
 - `POST /mcp/{server}/invoke`: JSON-RPC forwarding to configured MCP HTTP servers
 - API key auth with `Bearer <token>`
 - Zero-cost guardrails enabled by default
@@ -55,6 +56,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 - **TypeScript**: implementation language for the Worker.
 - **OpenAI-compatible upstreams**: self-hosted model servers such as vLLM, TGI, Ollama gateway, or compatible APIs.
 - **MCP HTTP endpoints**: optional tool server targets behind `/mcp/{server}/invoke`.
+- **Cloudflare-hosted MCP worker**: optional second Worker that can serve simple remote MCP tools.
 
 ## Current State
 
@@ -77,6 +79,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 4. List available model aliases from `/v1/models`.
 5. Run a chat completion against a Workers AI model.
 6. Show that premium aliases such as `openai-4o-mini` are visible but require explicit provider credentials before they can be used.
+7. If MCP is enabled, list configured MCP servers and run a basic `tools/list` test.
 
 ## Architecture Summary
 
@@ -94,7 +97,7 @@ Detailed diagram and flow walkthrough:
 ## Current Security Posture
 
 - public routes: `GET /` and `GET /health`
-- protected routes: `GET /v1/models`, `POST /v1/chat/completions`, `POST /mcp/{server}/invoke`
+- protected routes: `GET /v1/models`, `POST /v1/chat/completions`, `GET /mcp/servers`, `POST /mcp/{server}/invoke`
 - users authenticate to the gateway with a Bearer API key
 - provider API keys stay behind the gateway in Cloudflare secrets
 - `API_KEYS_SECRET` is used for deployed auth instead of the local demo key
@@ -113,7 +116,9 @@ Detailed diagram and flow walkthrough:
 ## Project Structure
 
 - `src/index.ts`: edge gateway logic
+- `src/mcp-server.ts`: small Cloudflare-native MCP server
 - `wrangler.toml`: Cloudflare worker config
+- `wrangler.mcp.toml`: MCP worker config
 - `package.json`: scripts and dependencies
 - `AGENTS.md`: repo operating standards for coding agents
 - `docs/PLAN.md`: implementation plan and build order
@@ -126,6 +131,7 @@ Detailed diagram and flow walkthrough:
 - Enter a Bearer token once
 - Click `Test /v1/models`
 - Select a model and click `Test /v1/chat/completions`
+- If MCP is enabled, click `Test /mcp/servers` and then `Test tools/list`
 
 ### API
 
@@ -279,6 +285,46 @@ npx wrangler secret put OPENAI_COMPAT_API_KEY
 ```
 
 Until that secret is present, the gateway returns a clear enablement message if `openai-4o-mini` is called.
+
+To enable MCP routes later, configure `MCP_SERVERS_JSON` with explicit named targets:
+
+```json
+{
+  "utility": {
+    "url": "https://edge-ai-agent-lab-mcp.<your-subdomain>.workers.dev/mcp",
+    "authToken": "optional-upstream-token"
+  }
+}
+```
+
+Then set:
+- `ZERO_COST_DISABLE_MCP = "false"`
+
+This repository includes a small Cloudflare-native MCP server in `src/mcp-server.ts`.
+It supports:
+- `tools/list`
+- `tools/call`
+- `ping`
+- `initialize`
+
+Built-in MCP tools:
+- `time_now`
+- `echo`
+- `worker_info`
+
+To run it locally:
+
+```bash
+npm run dev:mcp
+```
+
+To deploy it:
+
+```bash
+npm run deploy:mcp
+```
+
+If you set a shared Bearer token on the MCP worker, store it as `MCP_SHARED_TOKEN` on that worker and use the same value as `authToken` in `MCP_SERVERS_JSON`.
 
 ## Zero-Cost Mode (Default)
 

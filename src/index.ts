@@ -120,6 +120,7 @@ Security note on logging:
 Endpoints
 - GET  /health
 - GET  /v1/models
+- GET  /mcp/servers
 - POST /v1/chat/completions
 - POST /mcp/{server}/invoke
 */
@@ -188,6 +189,25 @@ export default {
         });
 
         response = jsonResponse({ object: "list", data: toModelList(visibleRegistry) }, 200);
+        return withRequestId(response, context.requestId);
+      }
+
+      if (request.method === "GET" && url.pathname === "/mcp/servers") {
+        const routeTable = resolveMcpRouteTable(env);
+        const serverNames = Object.keys(routeTable).sort();
+
+        logEvent(env, "info", context, "mcp.server_list", {
+          configured_servers: serverNames.length,
+          zero_cost_mode: zeroCostMode
+        });
+
+        response = jsonResponse({
+          object: "list",
+          data: serverNames.map((name) => ({
+            id: name,
+            object: "mcp.server"
+          }))
+        }, 200);
         return withRequestId(response, context.requestId);
       }
 
@@ -446,7 +466,7 @@ async function handleMcpInvoke(request: Request, env: Env, context: RequestConte
     return jsonResponse({ error: "MCP server name is required in path /mcp/{server}/invoke" }, 400);
   }
 
-  const routeTable = parseJson<Record<string, { url: string; authToken?: string }>>(env.MCP_SERVERS_JSON) || {};
+  const routeTable = resolveMcpRouteTable(env);
   const target = routeTable[serverName];
 
   if (!target?.url) {
@@ -845,7 +865,6 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         color: var(--ink);
         font-weight: 600;
       }
-      input, textarea {
       input, textarea, select {
         width: 100%;
         border: 1px solid var(--line);
@@ -936,6 +955,7 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
             <ul>
               <li><code>GET /v1/models</code></li>
               <li><code>POST /v1/chat/completions</code></li>
+              <li><code>GET /mcp/servers</code></li>
               <li><code>POST /mcp/{server}/invoke</code></li>
             </ul>
           </article>
@@ -989,6 +1009,23 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
                 <button id="chatButton" type="button">Test /v1/chat/completions</button>
               </div>
             </div>
+
+            <div class="testerPanel">
+              <h3>MCP Test</h3>
+              <p style="margin: 0 0 12px; color: var(--muted);">
+                Discover configured MCP servers and run a basic <code>tools/list</code> request.
+              </p>
+              <div class="field">
+                <label for="mcpServerSelect">MCP server</label>
+                <select id="mcpServerSelect">
+                  <option value="">No servers loaded</option>
+                </select>
+              </div>
+              <div class="actions">
+                <button id="mcpServersButton" type="button">Test /mcp/servers</button>
+                <button id="mcpToolsButton" type="button">Test tools/list</button>
+              </div>
+            </div>
           </div>
 
           <pre id="output">No request run yet.</pre>
@@ -998,10 +1035,13 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
     <script>
       const apiKeyInput = document.getElementById("apiKey");
       const modelSelect = document.getElementById("modelSelect");
+      const mcpServerSelect = document.getElementById("mcpServerSelect");
       const chatPromptInput = document.getElementById("chatPrompt");
       const output = document.getElementById("output");
       const modelsButton = document.getElementById("modelsButton");
       const chatButton = document.getElementById("chatButton");
+      const mcpServersButton = document.getElementById("mcpServersButton");
+      const mcpToolsButton = document.getElementById("mcpToolsButton");
       const clearButton = document.getElementById("clearButton");
 
       function writeOutput(label, value) {
@@ -1046,6 +1086,35 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         const hasPreviousValue = Array.from(modelSelect.options).some((option) => option.value === previousValue);
         if (hasPreviousValue) {
           modelSelect.value = previousValue;
+        }
+      }
+
+      function updateMcpServerOptions(servers) {
+        const previousValue = mcpServerSelect.value;
+        mcpServerSelect.innerHTML = "";
+
+        if (!Array.isArray(servers) || servers.length === 0) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "No servers returned";
+          mcpServerSelect.appendChild(option);
+          return;
+        }
+
+        for (const server of servers) {
+          if (!server || typeof server.id !== "string") {
+            continue;
+          }
+
+          const option = document.createElement("option");
+          option.value = server.id;
+          option.textContent = server.id;
+          mcpServerSelect.appendChild(option);
+        }
+
+        const hasPreviousValue = Array.from(mcpServerSelect.options).some((option) => option.value === previousValue);
+        if (hasPreviousValue) {
+          mcpServerSelect.value = previousValue;
         }
       }
 
@@ -1102,8 +1171,64 @@ function buildHomePage(zeroCostMode: boolean, versionInfo: VersionInfo): string 
         }
       }
 
+      async function runMcpServersTest() {
+        try {
+          writeOutput("Request", "Loading /mcp/servers ...");
+          const response = await fetch("/mcp/servers", {
+            method: "GET",
+            headers: buildHeaders()
+          });
+          const text = await response.text();
+          let body;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = text;
+          }
+          if (response.ok && body && Array.isArray(body.data)) {
+            updateMcpServerOptions(body.data);
+          }
+          writeOutput("Response " + response.status, body);
+        } catch (error) {
+          writeOutput("Error", error instanceof Error ? error.message : String(error));
+        }
+      }
+
+      async function runMcpToolsListTest() {
+        try {
+          const server = mcpServerSelect.value.trim();
+          if (!server) {
+            throw new Error("Load MCP servers first, then select a server.");
+          }
+
+          writeOutput("Request", "Loading /mcp/" + server + "/invoke ...");
+          const response = await fetch("/mcp/" + encodeURIComponent(server) + "/invoke", {
+            method: "POST",
+            headers: buildHeaders(),
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: "browser-tools-list",
+              method: "tools/list",
+              params: {}
+            })
+          });
+          const text = await response.text();
+          let body;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = text;
+          }
+          writeOutput("Response " + response.status, body);
+        } catch (error) {
+          writeOutput("Error", error instanceof Error ? error.message : String(error));
+        }
+      }
+
       modelsButton.addEventListener("click", runModelsTest);
       chatButton.addEventListener("click", runChatTest);
+      mcpServersButton.addEventListener("click", runMcpServersTest);
+      mcpToolsButton.addEventListener("click", runMcpToolsListTest);
       clearButton.addEventListener("click", () => {
         output.textContent = "No request run yet.";
       });
@@ -1233,6 +1358,10 @@ function parseCsv(value: string | undefined, fallback: string[]): string[] {
   }
 
   return parsed;
+}
+
+function resolveMcpRouteTable(env: Env): Record<string, { url: string; authToken?: string }> {
+  return parseJson<Record<string, { url: string; authToken?: string }>>(env.MCP_SERVERS_JSON) || {};
 }
 
 function readVersionInfo(env: Env): VersionInfo {

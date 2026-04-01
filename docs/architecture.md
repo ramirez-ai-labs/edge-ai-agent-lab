@@ -8,6 +8,7 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 - `GET /health`
 - `GET /v1/models`
 - `POST /v1/chat/completions`
+- `GET /mcp/servers`
 - `POST /mcp/{server}/invoke` (optional / policy-gated)
 
 ## Design Objectives
@@ -39,9 +40,11 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 4. **MCP Bridge (Optional)**
    - `POST /mcp/{server}/invoke` forwards JSON-RPC only to configured targets.
    - Subject to auth and zero-cost policy checks.
+   - Can proxy to a second Cloudflare Worker that acts as a remote MCP server.
 
 5. **Configuration and Secrets**
    - Env vars and Wrangler secrets define API keys, model registry, upstream credentials, MCP server map, and policy flags.
+   - A second Wrangler config can deploy a standalone MCP server Worker.
 
 ## Request Flow
 
@@ -56,6 +59,7 @@ Edge AI Agent Lab is a Cloudflare Worker gateway that exposes OpenAI-compatible 
 6. Worker routes by endpoint:
    - `/v1/models`: returns filtered model aliases,
    - `/v1/chat/completions`: routes to Workers AI or openai-compatible upstream, including streaming requests,
+   - `/mcp/servers`: returns configured MCP server aliases,
    - `/mcp/{server}/invoke`: proxies JSON-RPC to configured MCP server.
 7. Worker returns OpenAI-compatible or proxied response with request correlation via `x-request-id`.
 
@@ -76,6 +80,9 @@ flowchart TD
     E -->|GET /v1/models| F[Model Registry Resolver]
     F --> G[Provider Filtering]
     G --> H[Model List Response]
+
+    E -->|GET /mcp/servers| T[MCP Route Table]
+    T --> U[MCP Server List Response]
 
     E -->|POST /v1/chat/completions| I{Provider Type}
     I -->|workers-ai| J[Cloudflare Workers AI Binding]
@@ -137,6 +144,19 @@ flowchart TD
    |
    +--> /mcp/{server}/invoke --> [MCP route] --> [MCP server] --> [MCP response]
 ```
+
+## First MCP Deployment Shape
+
+This repository can use a second Cloudflare Worker as a minimal remote MCP server.
+
+- Main gateway Worker:
+  - `src/index.ts`
+  - `wrangler.toml`
+- MCP server Worker:
+  - `src/mcp-server.ts`
+  - `wrangler.mcp.toml`
+
+The gateway then proxies named MCP calls to the deployed MCP Worker through `MCP_SERVERS_JSON`.
 
 ## Planned Evolution
 

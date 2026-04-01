@@ -40,6 +40,8 @@ This file is a status-aware roadmap for the current repository state.
   - `workers-ai` provider routing
   - streaming requests
 - `POST /mcp/{server}/invoke` is implemented.
+- `GET /mcp/servers` is implemented for MCP discovery.
+- A first Cloudflare-native MCP server worker exists in `src/mcp-server.ts`.
 - Zero-cost guardrails are implemented.
 - Safe request tracing and structured logging are implemented.
 - `.dev.vars.example` exists for local secret configuration.
