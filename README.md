@@ -159,7 +159,8 @@ curl -X POST "https://<your-worker>.workers.dev/v1/chat/completions" \
 
 ### Local Verification
 
-- Start with [docs/local-test-plan.md](docs/local-test-plan.md)
+- Run `npm test` with Node.js 22.18+ to verify chat limits using mocked providers.
+- See [docs/local-test-plan.md](docs/local-test-plan.md) for manual checks.
 
 ## Setup And Deployment
 
@@ -339,7 +340,7 @@ If you set a shared Bearer token on the MCP worker, store it as `MCP_SHARED_TOKE
 - Provider allowlist (`ZERO_COST_ALLOWED_PROVIDERS`)
 - Max messages per request (`ZERO_COST_MAX_MESSAGES`)
 - Max prompt size in characters (`ZERO_COST_MAX_PROMPT_CHARS`)
-- Max completion size (`ZERO_COST_MAX_OUTPUT_TOKENS`)
+- Max completion size (`ZERO_COST_MAX_OUTPUT_TOKENS`). The gateway sends this limit when both token fields are omitted and rejects either field if it exceeds the configured cap.
 - MCP policy gating via `ZERO_COST_DISABLE_MCP`
 
 ### Suggested strict no-cost profile
