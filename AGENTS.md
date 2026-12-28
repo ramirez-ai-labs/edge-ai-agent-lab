@@ -16,7 +16,7 @@ This repo should be treated as a reusable edge infrastructure project, not a gen
 
 ## Current Repository State
 
-The repository currently contains the project specification in `README.md` and may not yet contain the implementation files described there.
+The gateway and optional MCP Worker are implemented under `src/`. See `README.md` for setup and `npm test` for the mocked chat-limit checks.
 
 Implications:
 

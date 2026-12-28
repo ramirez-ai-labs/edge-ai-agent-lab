@@ -42,7 +42,7 @@ This file is a status-aware roadmap for the current repository state.
 - `POST /mcp/{server}/invoke` is implemented.
 - `GET /mcp/servers` is implemented for MCP discovery.
 - A first Cloudflare-native MCP server worker exists in `src/mcp-server.ts`.
-- Zero-cost guardrails are implemented.
+- Zero-cost guardrails apply completion defaults and validate both supported token-limit fields. Mocked tests cover both provider paths.
 - Safe request tracing and structured logging are implemented.
 - `.dev.vars.example` exists for local secret configuration.
 - `README.md`, `docs/architecture.md`, and `docs/local-test-plan.md` exist and describe the core system.
@@ -61,7 +61,7 @@ This file is a status-aware roadmap for the current repository state.
 - Finish one real IDE integration path against the OpenAI-compatible `/v1` endpoint.
 - Document one deterministic editor connection flow before expanding the platform surface further.
 - Tighten MCP deployment and demo documentation now that the gateway and Cloudflare-native MCP worker are working end-to-end.
-- Add lightweight automated tests for auth, routing, registry resolution, and zero-cost guardrails.
+- Extend automated coverage to auth, registry resolution, and MCP routing.
 - Add one deterministic happy-path demo flow for Ollama/local upstreams.
 - Add a short Cloudflare deployment checklist for workshop use.
 - Keep `AGENTS.md`, `PLAN.md`, `README.md`, and `docs/` aligned as implementation evolves.
@@ -161,15 +161,14 @@ Exit criteria met:
 - configured MCP routes can be proxied.
 - zero-cost defaults block MCP unless explicitly enabled.
 
-### [not-started] Phase 11: Testing and Verification
+### [in-progress] Phase 11: Testing and Verification
 
-Status: [not-started] Not started
+Status: [in-progress] Chat-limit tests are available with `npm test`. See [manual verification](local-test-plan.md) for end-to-end checks.
 
 Remaining work:
-- add automated tests; manual local verification already exists in `docs/local-test-plan.md`
 - test auth logic
 - test config parsing
-- test guardrails
+- test provider allowlists and the remaining guardrails
 - test registry/model resolution
 - test route behavior and key failure cases
 
@@ -198,7 +197,7 @@ Remaining work:
 1. Finalize one IDE integration path against `/v1`.
 2. Document that editor flow clearly and make it repeatable.
 3. Add a short Cloudflare deployment checklist.
-4. Add lightweight automated tests.
+4. Extend the existing automated test suite.
 5. Tighten the MCP deployment and demo path.
 6. Add one deterministic Ollama demo flow.
 7. Add any presentation/demo polish only after the above is stable.
