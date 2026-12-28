@@ -19,12 +19,12 @@ This is a local-only test plan:
 Confirm the local secrets file exists before starting the Worker:
 
 ```powershell
-Get-Content .dev.vars
+Test-Path -LiteralPath '.dev.vars' -PathType Leaf
 ```
 
 Expected:
-- `.dev.vars` exists
-- `MODEL_REGISTRY_JSON` is present if you want `/v1/models` and chat tests to succeed
+- PowerShell returns `True` when the file exists.
+- Set `MODEL_REGISTRY_JSON` if your tests need custom model aliases.
 
 Important:
 - if you create or change `.dev.vars`, stop and restart `npm run dev`
@@ -129,6 +129,8 @@ Expected:
 - error includes `Unknown model`
 
 ## Test 6: Zero-Cost Guardrail
+
+Run `npm test` with Node.js 22.18+ to verify omitted and explicit completion limits using mocked providers. The manual request below checks that a running Worker rejects an over-limit request.
 
 ```powershell
 $limit = @{

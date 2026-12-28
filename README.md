@@ -72,6 +72,7 @@ This project is a small, auditable edge gateway that gives users one API surface
 - deployed auth uses `API_KEYS_SECRET` instead of the local demo key
 - deployed root page and `/health` can expose Cloudflare Worker version metadata
 - `stream=true` is supported for IDE and agent clients
+- `npm test` verifies completion limits using both mocked providers
 
 ## Demo Story
 
@@ -112,7 +113,7 @@ Detailed diagram and flow walkthrough:
 - **D1**: not currently used for tenant or API key storage.
 - **KV**: not currently used for distributed config or key management.
 - **Durable Objects**: not currently used for rate limiting or quotas.
-- **Automated test suite**: local manual verification exists, but automated tests are still pending.
+- **Broader automated coverage**: chat-limit tests are in place. Additional auth, registry, and MCP tests are planned.
 - **Explicit content moderation layer**: provider access is working, but a dedicated safety enforcement layer is not implemented yet.
 - **Enterprise authn/authz layer**: current auth is a simple API key pattern, not a full IAM or policy platform.
 
@@ -340,7 +341,7 @@ If you set a shared Bearer token on the MCP worker, store it as `MCP_SHARED_TOKE
 - Provider allowlist (`ZERO_COST_ALLOWED_PROVIDERS`)
 - Max messages per request (`ZERO_COST_MAX_MESSAGES`)
 - Max prompt size in characters (`ZERO_COST_MAX_PROMPT_CHARS`)
-- Max completion size (`ZERO_COST_MAX_OUTPUT_TOKENS`). The gateway sends this limit when both token fields are omitted and rejects either field if it exceeds the configured cap.
+- Max completion size (`ZERO_COST_MAX_OUTPUT_TOKENS`). The gateway sends this limit when both token fields are omitted and requires positive integers for both token fields and rejects values above the cap. The code fallback is 512 tokens. The checked-in Wrangler configuration sets 4,096.
 - MCP policy gating via `ZERO_COST_DISABLE_MCP`
 
 ### Suggested strict no-cost profile
