@@ -76,6 +76,7 @@ interface OpenAIChatRequest {
   messages: OpenAIChatMessage[];
   temperature?: number;
   max_tokens?: number;
+  max_completion_tokens?: number;
   stream?: boolean;
   [key: string]: unknown;
 }
@@ -281,7 +282,8 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
   }
 
   // In zero-cost mode we restrict provider choice and request size.
-  const zeroCostViolation = validateZeroCostChatGuardrails(body, modelConfig, env);
+  const maxOutputTokens = isZeroCostMode(env) ? readInt(env.ZERO_COST_MAX_OUTPUT_TOKENS, 512) : undefined;
+  const zeroCostViolation = validateZeroCostChatGuardrails(body, modelConfig, env, maxOutputTokens);
 
   if (zeroCostViolation) {
     logEvent(env, "warn", context, "chat.zero_cost_block", {
@@ -294,6 +296,9 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
     return jsonResponse({ error: zeroCostViolation }, 400);
   }
   const streamRequested = body.stream === true;
+  const defaultMaxTokens = body.max_tokens === undefined && body.max_completion_tokens === undefined
+    ? maxOutputTokens
+    : undefined;
 
   logEvent(env, "info", context, "chat.route.selected", {
     model_alias: body.model,
@@ -314,7 +319,7 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
     const aiInput = {
       messages: body.messages,
       temperature: body.temperature,
-      max_tokens: body.max_tokens,
+      max_tokens: body.max_tokens ?? body.max_completion_tokens ?? defaultMaxTokens,
       stream: streamRequested
     };
 
@@ -395,6 +400,7 @@ async function handleChatCompletions(request: Request, env: Env, context: Reques
   // Convert public alias -> provider model id before forwarding.
   const forwardedBody = {
     ...body,
+    ...(defaultMaxTokens === undefined ? {} : { max_tokens: defaultMaxTokens }),
     model: modelConfig.providerModel
   };
 
@@ -1325,8 +1331,10 @@ function isZeroCostMode(env: Env): boolean {
 
 // Enforces zero-cost constraints for chat requests.
 // Returns null if request is allowed, or an error message if blocked.
-function validateZeroCostChatGuardrails(body: OpenAIChatRequest, modelConfig: ModelConfig, env: Env): string | null {
-  if (!isZeroCostMode(env)) {
+function validateZeroCostChatGuardrails(
+  body: OpenAIChatRequest, modelConfig: ModelConfig, env: Env, maxOutputTokens: number | undefined
+): string | null {
+  if (maxOutputTokens === undefined) {
     return null;
   }
 
@@ -1352,9 +1360,17 @@ function validateZeroCostChatGuardrails(body: OpenAIChatRequest, modelConfig: Mo
     return `Prompt is too large. zero-cost mode limit is ${maxPromptChars} characters`;
   }
 
-  const maxOutputTokens = readInt(env.ZERO_COST_MAX_OUTPUT_TOKENS, 512);
-  if (typeof body.max_tokens === "number" && body.max_tokens > maxOutputTokens) {
-    return `max_tokens exceeds zero-cost mode limit (${maxOutputTokens})`;
+  for (const field of ["max_tokens", "max_completion_tokens"] as const) {
+    const value = body[field];
+    if (value === undefined) {
+      continue;
+    }
+    if (!Number.isInteger(value) || value < 1) {
+      return `${field} must be a positive integer in zero-cost mode`;
+    }
+    if (value > maxOutputTokens) {
+      return `${field} exceeds zero-cost mode limit (${maxOutputTokens})`;
+    }
   }
 
   return null;
